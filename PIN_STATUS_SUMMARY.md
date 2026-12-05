@@ -208,7 +208,7 @@ Note: GPIO 32, 33, 35 already used for temp sensors
 
 Current I2C devices:
 ```
-Address 0x20: MCP23008 GPIO expander (5 buttons)
+Address 0x20: MCP23008 GPIO expander (4 buttons on GP4-GP7)
 Address 0x27: 20x4 LCD display
 ```
 

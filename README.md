@@ -159,12 +159,14 @@ char auth[] = "YOUR_ACTUAL_BLYNK_TOKEN_HERE";
 
 ## Button Functions
 
-**Button 1 (GP0):** Toggle heater enable/disable  
-**Button 2 (GP1):** Cycle pump (OFF → LOW → HIGH → OFF)  
+Four physical buttons, wired to MCP23008 GP4-GP7 (GP0-GP3 unused):
+
+**Button 1 (GP4):** Toggle heater enable/disable  
+**Button 2 (GP5):** Cycle pump (OFF → LOW → HIGH → OFF)  
 - **Hold 10 seconds:** Emergency shutdown (both off)  
-**Button 3 (GP2):** Increase target temperature (+1°F)  
-**Button 4 (GP3):** Decrease target temperature (-1°F)  
-**Button 5 (GP4):** Hold 5 seconds for factory reset
+**Button 3 (GP6):** Increase target temperature (+1°F)  
+**Button 4 (GP7):** Decrease target temperature (-1°F)  
+**Buttons 3 + 4 together:** Hold 5 seconds for factory reset (there is no dedicated reset button)
 
 ## Safety Features
 
@@ -387,7 +389,7 @@ Check:
 
 ### WiFi Won't Connect
 
-1. Factory reset: Hold button 5 for 5 seconds
+1. Factory reset: Hold buttons 3 and 4 (Temp Up + Temp Down) together for 5 seconds
 2. Re-provision using ESP BLE Prov app
 3. Check WiFi credentials
 4. Ensure 2.4GHz network (ESP32 doesn't support 5GHz)

@@ -15,15 +15,37 @@
 // MCP23008 instance
 Adafruit_MCP23X08 mcp;
 
+// Button slots. Each slot maps to an MCP23008 pin from Config.h, so the
+// array index (0-3) is independent of the GP pin number (0-7).
+enum ButtonIndex {
+  BTN_IDX_HEATER = 0,
+  BTN_IDX_PUMP,
+  BTN_IDX_TEMP_UP,
+  BTN_IDX_TEMP_DOWN,
+  NUM_BUTTONS
+};
+
+static const uint8_t buttonPins[NUM_BUTTONS] = {
+  BUTTON_HEATER,     // BTN_IDX_HEATER
+  BUTTON_PUMP,       // BTN_IDX_PUMP
+  BUTTON_TEMP_UP,    // BTN_IDX_TEMP_UP
+  BUTTON_TEMP_DOWN   // BTN_IDX_TEMP_DOWN
+};
+
+static_assert(BUTTON_HEATER <= 7 && BUTTON_PUMP <= 7 &&
+              BUTTON_TEMP_UP <= 7 && BUTTON_TEMP_DOWN <= 7,
+              "MCP23008 only has GP0-GP7");
+
 // Button state tracking
 struct ButtonState {
   bool pressed;
   bool lastState;
   unsigned long pressStartTime;
   unsigned long lastDebounceTime;
+  bool holdConsumed;  // A hold action fired - ignore until released
 };
 
-ButtonState buttons[5];  // 5 buttons on GP0-GP4
+ButtonState buttons[NUM_BUTTONS];
 
 // Timing variables
 unsigned long lastButtonScan = 0;
@@ -54,18 +76,20 @@ void initButtons() {
     return;
   }
 
-  LOG_INFO("MCP23008 found at address 0x20");
+  LOG_INFOF("MCP23008 found at address 0x%02X", MCP23008_ADDRESS);
 
-  // Configure all button pins as inputs with pull-ups
-  for (int i = 0; i <= 4; i++) {
-    mcp.pinMode(i, INPUT_PULLUP);
+  // Configure each button pin as input with pull-up
+  for (int i = 0; i < NUM_BUTTONS; i++) {
+    mcp.pinMode(buttonPins[i], INPUT_PULLUP);
     buttons[i].pressed = false;
-    buttons[i].lastState = true;  // Pull-up means HIGH when not pressed
+    buttons[i].lastState = false;  // Not pressed (pull-up reads HIGH)
     buttons[i].pressStartTime = 0;
     buttons[i].lastDebounceTime = 0;
+    buttons[i].holdConsumed = false;
   }
 
-  LOG_INFO("Button handler initialized");
+  LOG_INFOF("Button handler initialized (Heater=GP%d Pump=GP%d TempUp=GP%d TempDown=GP%d)",
+            BUTTON_HEATER, BUTTON_PUMP, BUTTON_TEMP_UP, BUTTON_TEMP_DOWN);
 #else
   LOG_WARN("Button handler DISABLED (ENABLE_BUTTONS not defined)");
 #endif
@@ -74,6 +98,25 @@ void initButtons() {
 // ============================================
 // BUTTON SCANNING
 // ============================================
+
+#if ENABLE_BUTTONS
+static void handleShortPress(int idx) {
+  switch (idx) {
+    case BTN_IDX_HEATER:
+      handleHeaterButton();
+      break;
+    case BTN_IDX_PUMP:
+      handlePumpButton();
+      break;
+    case BTN_IDX_TEMP_UP:
+      handleTempUpButton();
+      break;
+    case BTN_IDX_TEMP_DOWN:
+      handleTempDownButton();
+      break;
+  }
+}
+#endif
 
 void scanButtons() {
 #if ENABLE_BUTTONS
@@ -96,8 +139,8 @@ void scanButtons() {
   }  // Release I2C lock
 
   // Check each button
-  for (int i = 0; i <= 4; i++) {
-    bool currentState = !(gpio & (1 << i));  // Invert because pull-up (LOW = pressed)
+  for (int i = 0; i < NUM_BUTTONS; i++) {
+    bool currentState = !(gpio & (1 << buttonPins[i]));  // Invert because pull-up (LOW = pressed)
 
     // Debouncing
     if (currentState != buttons[i].lastState) {
@@ -106,60 +149,49 @@ void scanButtons() {
 
     if ((now - buttons[i].lastDebounceTime) > BUTTON_DEBOUNCE_TIME) {
       // Button state is stable
-      if (currentState && !buttons[i].pressed) {
+      if (currentState && !buttons[i].pressed && !buttons[i].holdConsumed) {
         // Button just pressed - record press start time
         buttons[i].pressed = true;
         buttons[i].pressStartTime = now;
-      } else if (!currentState && buttons[i].pressed) {
-        // Button just released - handle short press
-        unsigned long pressDuration = now - buttons[i].pressStartTime;
-        buttons[i].pressed = false;
-
-        // Handle short press (not a hold action)
-        if (pressDuration < BUTTON_SHORT_PRESS_TIME) {
-          switch (i) {
-            case BUTTON_HEATER:
-              handleHeaterButton();
-              break;
-            case BUTTON_PUMP:
-              handlePumpButton();
-              break;
-            case BUTTON_TEMP_UP:
-              handleTempUpButton();
-              break;
-            case BUTTON_TEMP_DOWN:
-              handleTempDownButton();
-              break;
-            case BUTTON_RESET:
-              // Don't handle short press for reset (only hold action)
-              break;
+      } else if (!currentState) {
+        if (buttons[i].pressed) {
+          // Button just released - handle short press (not a hold action)
+          unsigned long pressDuration = now - buttons[i].pressStartTime;
+          buttons[i].pressed = false;
+          if (pressDuration < BUTTON_SHORT_PRESS_TIME) {
+            handleShortPress(i);
           }
         }
+        buttons[i].holdConsumed = false;  // Released - re-arm
       }
     }
 
     buttons[i].lastState = currentState;
   }
-  
+
   // Check for hold actions
   if (now - lastHoldCheck >= BUTTON_HOLD_CHECK_INTERVAL) {
     lastHoldCheck = now;
-    
-    // Emergency shutdown (Button 2 - Pump button)
-    if (buttons[BUTTON_PUMP].pressed) {
-      unsigned long holdTime = now - buttons[BUTTON_PUMP].pressStartTime;
+
+    // Emergency shutdown (hold Pump button)
+    if (buttons[BTN_IDX_PUMP].pressed) {
+      unsigned long holdTime = now - buttons[BTN_IDX_PUMP].pressStartTime;
       if (holdTime >= EMERGENCY_SHUTDOWN_HOLD_TIME) {
         LOG_WARN("Emergency shutdown hold detected!");
         triggerEmergencyShutdown();
-        buttons[BUTTON_PUMP].pressed = false;  // Prevent repeat
+        buttons[BTN_IDX_PUMP].pressed = false;  // Prevent repeat
+        buttons[BTN_IDX_PUMP].holdConsumed = true;
       }
     }
 
-    // Factory reset (Button 5)
-    if (buttons[BUTTON_RESET].pressed) {
-      unsigned long holdTime = now - buttons[BUTTON_RESET].pressStartTime;
+    // Factory reset (hold Temp Up + Temp Down together - no dedicated reset button)
+    if (buttons[BTN_IDX_TEMP_UP].pressed && buttons[BTN_IDX_TEMP_DOWN].pressed) {
+      // Time since BOTH were down = time since the later of the two presses
+      unsigned long upHeld = now - buttons[BTN_IDX_TEMP_UP].pressStartTime;
+      unsigned long downHeld = now - buttons[BTN_IDX_TEMP_DOWN].pressStartTime;
+      unsigned long holdTime = (upHeld < downHeld) ? upHeld : downHeld;
       if (holdTime >= FACTORY_RESET_HOLD_TIME) {
-        LOG_WARN("Factory reset hold detected!");
+        LOG_WARN("Factory reset hold detected (Temp Up + Temp Down)!");
         displayFactoryReset();
 
         // Clear WiFi credentials - disconnect and erase
@@ -228,9 +260,4 @@ void handleTempDownButton() {
   LOG_INFO("Button: Temperature -1°F");
   StateManager& stateMgr = StateManager::getInstance();
   setTargetTemperature(stateMgr.getTargetTemp() - 1.0);
-}
-
-void handleResetButton() {
-  // Only handled via hold detection in scanButtons()
-  // Short press does nothing
 }

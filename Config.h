@@ -128,14 +128,15 @@
 // ============================================
 // MCP23008 BUTTON PIN ASSIGNMENTS
 // ============================================
-// TEMP DIAGNOSTIC SWAP: Heater/Pump <-> TempUp/TempDown remapped to isolate
-// whether GP0/GP1 not responding is a wiring/pin fault or a switch fault.
-// Revert to the original GP0/1/2/3 mapping once diagnosis is complete.
-#define BUTTON_HEATER 2        // GP2 (was GP0)
-#define BUTTON_PUMP 3          // GP3 (was GP1)
-#define BUTTON_TEMP_UP 0       // GP0 (was GP2)
-#define BUTTON_TEMP_DOWN 1     // GP1 (was GP3)
-#define BUTTON_RESET 4         // GP4
+// 4 physical buttons, wired to MCP23008 GP4-GP7 (GP0-GP3 are unused).
+// Values are MCP23008 pin numbers (0-7), NOT array indexes - ButtonHandler.cpp
+// maps each one to its own slot, so any GP0-GP7 assignment works.
+#define BUTTON_HEATER 4        // GP4 - Heater toggle
+#define BUTTON_PUMP 5          // GP5 - Pump cycle (hold = emergency shutdown)
+#define BUTTON_TEMP_UP 6       // GP6 - Target temp +1°F
+#define BUTTON_TEMP_DOWN 7     // GP7 - Target temp -1°F
+// There is no dedicated reset button. Factory reset = hold TEMP_UP and
+// TEMP_DOWN together for FACTORY_RESET_HOLD_TIME.
 
 // ============================================
 // TIMING CONSTANTS (milliseconds)

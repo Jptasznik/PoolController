@@ -271,7 +271,7 @@ All configuration centralized in **Config.h:**
 Hardware:
 - [ ] All I2C devices detected (LCD, MCP23008)
 - [ ] Temperature sensors reading correctly
-- [ ] All 5 buttons responding
+- [ ] All 4 buttons responding
 - [ ] LCD displaying data
 - [ ] Relays clicking on command
 
@@ -353,7 +353,7 @@ See **README.md** troubleshooting section for comprehensive solutions.
 The modular architecture makes it easy to add features:
 
 **Already Supported:**
-- GP5-GP7 on MCP23008 reserved for 3 more buttons
+- GP0-GP3 on MCP23008 free for up to 4 more buttons
 - Additional I2C devices can share the bus
 - More Blynk virtual pins available
 - More Sinric Pro devices can be added
