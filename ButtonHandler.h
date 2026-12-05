@@ -18,6 +18,5 @@ void handleHeaterButton();
 void handlePumpButton();
 void handleTempUpButton();
 void handleTempDownButton();
-void handleResetButton();
 
 #endif // BUTTON_HANDLER_H

@@ -142,14 +142,15 @@ MCP23008 Pinout:
   Pin 7  (NC)     ──── Not connected
   Pin 8  (INT)    ──── Not used (optional interrupt)
   Pin 9  (VSS)    ──── ESP32 GND
-  Pin 10 (GP0)    ──── Button 1 (heater)
-  Pin 11 (GP1)    ──── Button 2 (pump + emergency)
-  Pin 12 (GP2)    ──── Button 3 (temp up)
-  Pin 13 (GP3)    ──── Button 4 (temp down)
-  Pin 14 (GP4)    ──── Button 5 (factory reset)
-  Pin 15 (GP5)    ──── Reserved (not used)
-  Pin 16 (GP6)    ──── Reserved (not used)
-  Pin 17 (GP7)    ──── Reserved (not used)
+  Pin 10 (GP0)    ──── Not used
+  Pin 11 (GP1)    ──── Not used
+  Pin 12 (GP2)    ──── Not used
+  Pin 13 (GP3)    ──── Not used
+  Pin 14 (GP4)    ──── Button 1 (heater)
+  Pin 15 (GP5)    ──── Button 2 (pump + emergency)
+  Pin 16 (GP6)    ──── Button 3 (temp up)
+  Pin 17 (GP7)    ──── Button 4 (temp down)
+  (No reset button - factory reset = hold Buttons 3 + 4 for 5s)
   Pin 18 (VDD)    ──── 3.3V or 5V
 ```
 
@@ -273,15 +274,14 @@ Simplified Connection:
 Button Wiring (example for Button 1):
   
   Button 1 (normally open)
-    Terminal 1 ──── MCP23008 GP0 (Pin 10)
+    Terminal 1 ──── MCP23008 GP4 (Pin 14)
     Terminal 2 ──── GND
 
-Repeat for all 5 buttons:
-  Button 1 ──── GP0 (Pin 10) + GND
-  Button 2 ──── GP1 (Pin 11) + GND
-  Button 3 ──── GP2 (Pin 12) + GND
-  Button 4 ──── GP3 (Pin 13) + GND
-  Button 5 ──── GP4 (Pin 14) + GND
+Repeat for all 4 buttons:
+  Button 1 ──── GP4 (Pin 14) + GND
+  Button 2 ──── GP5 (Pin 15) + GND
+  Button 3 ──── GP6 (Pin 16) + GND
+  Button 4 ──── GP7 (Pin 17) + GND
 ```
 
 **Button Specifications:**
@@ -427,7 +427,7 @@ GPIO 12 (Pin 13)    Result
     │ 0x27   │          │   0x20   │       │ (Outputs)│
     └────────┘          └──────────┘       └──────────┘
                               │
-                         (5 Buttons)
+                         (4 Buttons)
 ```
 
 ## Wiring Best Practices
@@ -632,7 +632,7 @@ When in doubt, consult a qualified professional.
 - [ ] DS18B20 inlet on GPIO 35 with 4.7kΩ pull-up
 - [ ] DS18B20 heater on GPIO 32 with 4.7kΩ pull-up
 - [ ] DS18B20 ambient on GPIO 33 with 4.7kΩ pull-up
-- [ ] 5 buttons connected from GP0-GP4 to GND
+- [ ] 4 buttons connected from GP4-GP7 to GND
 - [ ] GPIO 26 to pump enable relay
 - [ ] GPIO 13 to pump speed relay
 - [ ] GPIO 12 to heater relay

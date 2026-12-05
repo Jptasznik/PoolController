@@ -111,7 +111,7 @@ MCP23008:
 - Shares GPIO 21 (SDA/Blue) and GPIO 22 (SCL/Yellow)
 - A0, A1, A2 → GND (sets address to 0x20)
 - RESET → 3.3V
-- GP0-GP4 → Connect buttons to GND when pressed
+- GP4-GP7 → Connect the 4 buttons to GND when pressed (GP0-GP3 unused)
 
 Control Relays:
 - GPIO 26 (Pin 10) → Pump enable relay

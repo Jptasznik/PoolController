@@ -1070,12 +1070,17 @@ See `3RD_SENSOR_ADDITION.md` for detailed guide. Key steps:
 
 1. **Define in Config.h:**
 ```cpp
-#define BUTTON_NEW_FUNCTION 5  // GP5 on MCP23008
+#define BUTTON_NEW_FUNCTION 0  // GP0 on MCP23008 (GP4-GP7 are taken)
 ```
+`BUTTON_*` values are MCP23008 pin numbers (GP0-GP7), **not** array
+indexes. `ButtonHandler.cpp` keeps its own slot index (`ButtonIndex` enum)
+and a `buttonPins[]` table that maps each slot to its GP pin.
 
-2. **Add handler in ButtonHandler.cpp:**
+2. **Add a slot in ButtonHandler.cpp:** add an entry to the `ButtonIndex`
+enum (before `NUM_BUTTONS`), add `BUTTON_NEW_FUNCTION` to `buttonPins[]`
+in the same position, and add a `case` to `handleShortPress()`:
 ```cpp
-void handleButton5Press() {
+void handleNewFunctionButton() {
   // Handle button press
 }
 ```
@@ -1195,7 +1200,7 @@ For development and testing **without physical hardware** connected, the system 
 - ✅ Control system decisions
 - ✅ Logging framework
 - ✅ Serial monitor output
-- ✅ User-initiated factory reset (Button 5 held)
+- ✅ User-initiated factory reset (Temp Up + Temp Down held)
 - ✅ OTA updates (if WiFi connected)
 
 **What won't work without hardware:**
@@ -1896,10 +1901,10 @@ Baud: 115200
 ```
 
 #### Factory Reset
-Hold Button 5 (BUTTON_RESET on GP4) for 5 seconds
+Hold Temp Up + Temp Down together (BUTTON_TEMP_UP on GP6 + BUTTON_TEMP_DOWN on GP7) for 5 seconds — there is no dedicated reset button
 
 #### Emergency Shutdown
-Hold Button 2 (BUTTON_PUMP on GP1) for 10 seconds
+Hold Button 2 (BUTTON_PUMP on GP5) for 10 seconds
 
 ### 19. Documentation Files Reference
 

@@ -4,11 +4,12 @@
 
 | Button | Function | Special Action |
 |--------|----------|----------------|
-| **1** (GP0) | Toggle heater ON/OFF | - |
-| **2** (GP1) | Cycle pump: OFF → LOW → HIGH → OFF | Hold 10s = Emergency Shutdown |
-| **3** (GP2) | Increase target temp (+1°F) | - |
-| **4** (GP3) | Decrease target temp (-1°F) | - |
-| **5** (GP4) | (unused for short press) | Hold 5s = Factory Reset |
+| **1** (GP4) | Toggle heater ON/OFF | - |
+| **2** (GP5) | Cycle pump: OFF → LOW → HIGH → OFF | Hold 10s = Emergency Shutdown |
+| **3** (GP6) | Increase target temp (+1°F) | Hold with 4 for 5s = Factory Reset |
+| **4** (GP7) | Decrease target temp (-1°F) | Hold with 3 for 5s = Factory Reset |
+
+GP0-GP3 are unused. There is no dedicated reset button.
 
 ## LCD Display (20x4)
 
@@ -124,7 +125,7 @@ Line 4: Heater: ON      CLOUD
 
 ### Factory Reset
 
-**Trigger:** Hold reset button (Button 5) for 5 seconds
+**Trigger:** Hold Button 3 (Temp Up) and Button 4 (Temp Down) together for 5 seconds
 
 **Actions:**
 - Clears WiFi credentials

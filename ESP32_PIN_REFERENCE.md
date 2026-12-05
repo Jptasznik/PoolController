@@ -109,7 +109,7 @@ Legend:
 
 **I2C Devices (on bus) - Blue wire = SDA (GPIO 21), Yellow wire = SCL (GPIO 22):**
 - LCD Display (address 0x27)
-- MCP23008 (address 0x20) - handles 5 buttons
+- MCP23008 (address 0x20) - handles 4 buttons (GP4-GP7)
 
 ### Available for Expansion (18+ pins)
 
