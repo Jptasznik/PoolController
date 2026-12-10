@@ -172,12 +172,12 @@
 #define MAX_HEATER_TEMP 110.0  // °F - emergency overheat cutoff
 
 // ============================================
-// CURRENT SENSOR CONFIGURATION (SCT-013-030 + ADS1115)
+// CURRENT SENSOR CONFIGURATION (SCT-013-000, 100A/50mA + ADS1115)
 // ============================================
 #define CURRENT_SENSOR_CHANNEL 0           // ADS1115 channel (A0)
 #define CURRENT_SENSOR_BIAS_VOLTAGE 1.65   // Bias voltage (half of 3.3V)
-#define CURRENT_SENSOR_BURDEN_RESISTOR 62.0  // Burden resistor in ohms
-#define CURRENT_SENSOR_CT_RATIO 1000.0     // SCT-013-030 CT ratio (1000:1)
+#define CURRENT_SENSOR_BURDEN_RESISTOR 82.0  // Burden resistor in ohms (clips at ~28A RMS; see WIRING_GUIDE.md)
+#define CURRENT_SENSOR_CT_RATIO 2000.0     // CT ratio for 100A/50mA (2000:1)
 #define CURRENT_SENSOR_MAX_CURRENT 30.0    // Maximum measurable current (A)
 #define CURRENT_RMS_SAMPLES 100            // ADC reads per RMS reading (~1.3ms each at 860 SPS = ~8 AC cycles)
 

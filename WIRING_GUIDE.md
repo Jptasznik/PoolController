@@ -162,7 +162,7 @@ A2 A1 A0 = Address
 ... and so on
 ```
 
-## ADS1115 ADC and Current Sensor (SCT-013-030)
+## ADS1115 ADC and Current Sensor (SCT-013 100A/50mA)
 
 ### ADS1115 Module Wiring
 
@@ -184,7 +184,7 @@ ADS1115 16-bit ADC Module:
 - Default (ADDR to GND): 0x48
 - Alternative addresses available by connecting ADDR to VDD, SDA, or SCL
 
-### SCT-013-030 Current Transformer Wiring
+### SCT-013 (100A/50mA) Current Transformer Wiring
 
 **CRITICAL SAFETY WARNING:**
 ⚠️ **ONLY clamp the CT around ONE wire of the pump power cable (hot OR neutral, NOT both)**
@@ -193,11 +193,11 @@ ADS1115 16-bit ADC Module:
 
 **Current Sensor Signal Conditioning Circuit:**
 
-The SCT-013-030 outputs AC current (0-30mA for 0-30A primary). This must be converted to a voltage that the ADS1115 can read (0-3.3V with 1.65V bias).
+The SCT-013 (100A/50mA, as marked on the clamp) outputs AC current: 50mA at 100A primary, a 2000:1 ratio. This must be converted to a voltage that the ADS1115 can read (0-3.3V with 1.65V bias).
 
 ```
 Required Components:
-  - 62Ω burden resistor (1/4W or higher)
+  - 82Ω burden resistor (1/4W or higher)
   - 2 x 10kΩ resistors (bias divider)
   - 10µF capacitor (REQUIRED - holds the bias node steady)
 
@@ -207,7 +207,7 @@ Circuit Diagram:
                        │                               │
                      [10kΩ]                       CT terminal 2
                        │                               │
-                  ┬────┤                          [62Ω burden]   <- across the
+                  ┬────┤                          [82Ω burden]   <- across the
                 10µF   │                               │            CT secondary
                   ┴    │                          CT terminal 1
                       GND                              │
@@ -222,20 +222,16 @@ Equivalent netlist:
   BIAS        ── 10µF ── GND
   BIAS        ── CT lead A
   CT lead B   ── ADS1115 A0
-  62Ω         ── between CT lead A and CT lead B (across the CT)
+  82Ω         ── between CT lead A and CT lead B (across the CT)
 ```
 
 The burden resistor goes **across the CT secondary**, not to ground. Its voltage
 rides on top of the 1.65V bias, so A0 swings symmetrically around 1.65V. (Do not
 connect the burden to GND - that pulls A0 to 0V and destroys the bias.)
 
-> **Confirm your CT model first.** This circuit is for a *current-output* CT
-> (1000:1, e.g. 30A/30mA). Many parts sold as "SCT-013-030" are actually
-> *voltage-output* (30A = 1V, burden built in). For that type, **omit the 62Ω
-> burden**, wire the CT directly between BIAS and A0, and change
-> `CURRENT_SENSOR_BURDEN_RESISTOR`/`CURRENT_SENSOR_CT_RATIO` in Config.h so the
-> math becomes `I = Vrms * 30.0`. Check for a 3.5mm plug with a built-in burden
-> or the "1V" marking on the label.
+> **CT model:** the clamp is marked `100A/50mA`, i.e. a *current-output* CT
+> (2000:1, no built-in burden), so the external burden resistor is required.
+> Never connect it to the ADC without the burden resistor in place.
 
 **Installation Steps:**
 
@@ -249,27 +245,28 @@ connect the burden to GND - that pulls A0 to 0V and destroys the bias.)
 8. Connect circuit output to ADS1115 channel A0
 9. Verify connections before powering on
 
-**SCT-013-030 Specifications:**
-- Input Range: 0-30A AC (primary)
-- Output: 0-30mA AC (secondary)
-- Ratio: 1000:1
+**SCT-013 (100A/50mA) Specifications:**
+- Input Range: 0-100A AC (primary)
+- Output: 0-50mA AC (secondary)
+- Ratio: 2000:1
 - Accuracy: ±3%
 - Cable Length: Typically 1 meter (can be extended with care)
 
 **Signal Conditioning Theory:**
-- Burden resistor converts 0-30mA RMS to 0-1.86V RMS (up to ±2.63V peak at 30A)
+- Secondary current = primary current / 2000 (e.g. 20A -> 10mA RMS)
+- The 82Ω burden converts it to voltage: V = I_secondary x 82Ω (20A -> 0.82V RMS)
 - Voltage divider biases signal to 1.65V (VDD/2)
 - Input must stay within 0V to 3.3V (ADS1115 inputs must not exceed VDD + 0.3V), so
   the peak swing is limited to ±1.65V
-- With the 62Ω burden that limit is reached at ~18.8A RMS - plenty for a pool pump
-  (typically < 15A) but it will clip above that
-- To measure up to the full 30A, use a **33Ω** burden (peak at 30A = 1.4V) and set
-  `CURRENT_SENSOR_BURDEN_RESISTOR` to 33.0 in Config.h
-- Software samples the AC waveform (~8 cycles) and computes RMS current
+- With the 82Ω burden that limit is reached at ~28.5A RMS (1.65V / 1.414 / 82Ω x 2000),
+  which covers the 25A overcurrent threshold and typical pool pumps (< 20A)
+- Software samples the AC waveform (~8 cycles) and computes RMS current:
+  `I = Vrms / 82 x 2000` (`CURRENT_SENSOR_BURDEN_RESISTOR`, `CURRENT_SENSOR_CT_RATIO` in Config.h)
+- If you change the burden, update `CURRENT_SENSOR_BURDEN_RESISTOR` to match
 
 **Current Measurement Range:**
 - Minimum: ~0.5A (configured threshold)
-- Maximum: 30A (CT rating)
+- Maximum: ~28A RMS before the ADC input clips (limited by the 82Ω burden; software clamps at 30A)
 - Resolution: ~0.01A (with 16-bit ADC)
 
 ## Push Buttons

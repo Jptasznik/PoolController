@@ -6,7 +6,7 @@ This is a complete, production-ready pool automation system with professional fe
 
 **Key Features:**
 - ✓ Triple temperature monitoring (inlet + heater outlet + ambient)
-- ✓ Pump current monitoring with SCT-013-030 CT + ADS1115 ADC
+- ✓ Pump current monitoring with SCT-013 100A/50mA CT + ADS1115 ADC
 - ✓ Automatic pump failure detection (relay on but no current)
 - ✓ Overcurrent detection and alerting
 - ✓ Automatic heater control with thermostat logic
