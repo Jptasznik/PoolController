@@ -141,7 +141,7 @@ void readPumpCurrent() {
 
   // Convert RMS voltage to RMS current
   // Current (A) = RMS Voltage (V) / Burden Resistor (Ω) × CT Ratio
-  // For SCT-013-030: 1000:1 ratio, 30A max
+  // For SCT-013 100A/50mA: 2000:1 ratio
   // With burden resistor (configured in Config.h)
   float rmsCurrent = (rmsVoltage / CURRENT_SENSOR_BURDEN_RESISTOR) * CURRENT_SENSOR_CT_RATIO;
 

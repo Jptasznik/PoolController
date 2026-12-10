@@ -46,14 +46,14 @@ PoolController/
 **Required Components:**
 - ESP32-WROOM 38-pin development board (or ESP32-S3 N16R8 — see board choice note above)
 - 3x DS18B20 temperature sensors with 4.7kΩ pull-ups
-- SCT-013-030 current transformer (30A max) for pump monitoring
+- SCT-013 100A/50mA current transformer (current output, 2000:1) for pump monitoring
 - ADS1115 16-bit ADC module (I2C)
 - MCP23008 I2C GPIO expander
 - 20x4 I2C LCD display (address 0x27 or 0x3F)
 - 2-channel relay module for pump
 - 1-channel relay or SSR for heater
 - 5 momentary push buttons
-- 62Ω burden resistor and voltage divider circuit for SCT-013
+- 82Ω burden resistor, 2x 10kΩ bias divider and 10µF capacitor for SCT-013
 
 **Optional Components (for hardware relay interlock):**
 - SN74LS08N quad AND gate (14-pin DIP)
@@ -85,9 +85,9 @@ I2C Device Addresses (all share Blue/SDA and Yellow/SCL wires):
 MCP23008 Buttons:
 - Buttons connect GP pins to GND (internal pull-ups)
 
-Current Sensor (SCT-013-030):
+Current Sensor (SCT-013 100A/50mA):
 - Connect to ADS1115 channel A0
-- Requires 62Ω burden resistor
+- Requires 82Ω burden resistor (across the CT secondary)
 - Voltage divider to bias to 1.65V (VDD/2)
 - Clamp one wire of pump power through CT
 ```
@@ -191,7 +191,7 @@ char auth[] = "YOUR_ACTUAL_BLYNK_TOKEN_HERE";
    - Target range: 60-104°F
    - Automatic bounds checking
 
-6. **Pump current monitoring** (SCT-013-030 + ADS1115)
+6. **Pump current monitoring** (SCT-013 100A/50mA + ADS1115)
    - Real-time monitoring of pump current draw
    - Automatic detection of pump failure (should be running but no current)
    - Overcurrent detection and alerting
