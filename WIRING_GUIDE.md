@@ -198,37 +198,44 @@ The SCT-013-030 outputs AC current (0-30mA for 0-30A primary). This must be conv
 ```
 Required Components:
   - 62Ω burden resistor (1/4W or higher)
-  - 10kΩ resistor (for voltage divider, upper)
-  - 10kΩ resistor (for voltage divider, lower)
-  - 10µF capacitor (optional, for noise filtering)
+  - 2 x 10kΩ resistors (bias divider)
+  - 10µF capacitor (REQUIRED - holds the bias node steady)
 
 Circuit Diagram:
 
-SCT-013-030 Output
-     │
-     ├──────[62Ω burden resistor]────┐
-     │                               │
-     │                              GND
-     │
-     ├──────[10kΩ]───────┬──────── 3.3V (bias to VDD/2)
-     │                   │
-     │                 [10kΩ]
-     │                   │
-     │                  GND
-     │
-     └───────[Optional: 10µF cap to GND for filtering]
-     │
-     └──────────────────────────────── ADS1115 A0
+  ESP32 3.3V ──[10kΩ]──┬── BIAS node (1.65V) ──────────┐
+                       │                               │
+                     [10kΩ]                       CT terminal 2
+                       │                               │
+                  ┬────┤                          [62Ω burden]   <- across the
+                10µF   │                               │            CT secondary
+                  ┴    │                          CT terminal 1
+                      GND                              │
+                                                       └─────── ADS1115 A0
 
-Simplified Connection:
-  SCT-013 Terminal 1 ───┬─── [62Ω] ─── GND
-                        │
-                        ├─── [10kΩ] ─── 3.3V
-                        │
-                        └─── ADS1115 A0
+  (CT terminal 1 / 2 are the two leads of the SCT-013 secondary; polarity
+   doesn't matter for RMS measurement.)
 
-  SCT-013 Terminal 2 ─────── [10kΩ] ─── GND
+Equivalent netlist:
+  3.3V        ── 10kΩ ── BIAS
+  BIAS        ── 10kΩ ── GND
+  BIAS        ── 10µF ── GND
+  BIAS        ── CT lead A
+  CT lead B   ── ADS1115 A0
+  62Ω         ── between CT lead A and CT lead B (across the CT)
 ```
+
+The burden resistor goes **across the CT secondary**, not to ground. Its voltage
+rides on top of the 1.65V bias, so A0 swings symmetrically around 1.65V. (Do not
+connect the burden to GND - that pulls A0 to 0V and destroys the bias.)
+
+> **Confirm your CT model first.** This circuit is for a *current-output* CT
+> (1000:1, e.g. 30A/30mA). Many parts sold as "SCT-013-030" are actually
+> *voltage-output* (30A = 1V, burden built in). For that type, **omit the 62Ω
+> burden**, wire the CT directly between BIAS and A0, and change
+> `CURRENT_SENSOR_BURDEN_RESISTOR`/`CURRENT_SENSOR_CT_RATIO` in Config.h so the
+> math becomes `I = Vrms * 30.0`. Check for a 3.5mm plug with a built-in burden
+> or the "1V" marking on the label.
 
 **Installation Steps:**
 
@@ -250,11 +257,15 @@ Simplified Connection:
 - Cable Length: Typically 1 meter (can be extended with care)
 
 **Signal Conditioning Theory:**
-- Burden resistor converts 0-30mA to 0-1.86V AC
+- Burden resistor converts 0-30mA RMS to 0-1.86V RMS (up to ±2.63V peak at 30A)
 - Voltage divider biases signal to 1.65V (VDD/2)
-- AC signal swings ±0.93V around 1.65V bias
-- Total range: 0.72V to 2.58V (safe for 3.3V ADC)
-- Software calculates RMS current from sampled AC waveform
+- Input must stay within 0V to 3.3V (ADS1115 inputs must not exceed VDD + 0.3V), so
+  the peak swing is limited to ±1.65V
+- With the 62Ω burden that limit is reached at ~18.8A RMS - plenty for a pool pump
+  (typically < 15A) but it will clip above that
+- To measure up to the full 30A, use a **33Ω** burden (peak at 30A = 1.4V) and set
+  `CURRENT_SENSOR_BURDEN_RESISTOR` to 33.0 in Config.h
+- Software samples the AC waveform (~8 cycles) and computes RMS current
 
 **Current Measurement Range:**
 - Minimum: ~0.5A (configured threshold)

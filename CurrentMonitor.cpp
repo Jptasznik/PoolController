@@ -92,43 +92,44 @@ void readPumpCurrent() {
   }
 
   // Sample AC waveform to calculate RMS current
-  // For 60Hz AC, one cycle is ~16.67ms
-  // Sample for multiple cycles to get accurate RMS
-
-  const int NUM_SAMPLES = 100;  // Number of samples
-  const int SAMPLE_DELAY_US = 200;  // 200us between samples = 20ms total (>1 AC cycle)
+  // For 60Hz AC, one cycle is ~16.67ms.
+  // Each single-shot read at 860 SPS takes ~1.2-1.5ms (conversion wait included),
+  // so CURRENT_RMS_SAMPLES reads span roughly 8 AC cycles (~130ms).
+  // The I2C mutex is taken PER SAMPLE (not for the whole window) so the
+  // button scan and LCD tasks can interleave between conversions.
 
   float sumSquares = 0.0;
   int validSamples = 0;
 
-  // Lock I2C for entire sampling period
-  {
-    I2CScopedLock i2cLock;
-    if (!i2cLock.isLocked()) {
-      return;  // Can't access I2C, skip this reading
-    }
-
-    for (int i = 0; i < NUM_SAMPLES; i++) {
+  for (int i = 0; i < CURRENT_RMS_SAMPLES; i++) {
+    int16_t adc;
+    {
+      I2CScopedLock i2cLock;
+      if (!i2cLock.isLocked()) {
+        continue;  // Couldn't get the bus for this sample; skip it
+      }
       // Read voltage from ADS1115 (Channel 0)
-      int16_t adc = ads.readADC_SingleEnded(CURRENT_SENSOR_CHANNEL);
+      adc = ads.readADC_SingleEnded(CURRENT_SENSOR_CHANNEL);
+    }  // Release I2C lock between samples
 
-      // Convert ADC reading to voltage
-      // ADS1115: 16-bit, ±4.096V range
-      // Resolution: 4.096V / 32768 = 0.000125 V/bit
-      float voltage = adc * 0.000125;
+    // Convert ADC reading to voltage
+    // ADS1115: 16-bit, ±4.096V range
+    // Resolution: 4.096V / 32768 = 0.000125 V/bit
+    float voltage = adc * 0.000125;
 
-      // Subtract bias voltage (should be centered around 1.65V)
-      // This gives us the AC component
-      float acVoltage = voltage - CURRENT_SENSOR_BIAS_VOLTAGE;
+    // Subtract bias voltage (should be centered around 1.65V)
+    // This gives us the AC component
+    float acVoltage = voltage - CURRENT_SENSOR_BIAS_VOLTAGE;
 
-      // Accumulate squared values for RMS calculation
-      sumSquares += acVoltage * acVoltage;
-      validSamples++;
+    // Accumulate squared values for RMS calculation
+    sumSquares += acVoltage * acVoltage;
+    validSamples++;
+  }
 
-      // Small delay between samples
-      delayMicroseconds(SAMPLE_DELAY_US);
-    }
-  }  // Release I2C lock
+  // Require most of the window so a starved bus doesn't produce a bogus RMS
+  if (validSamples < CURRENT_RMS_SAMPLES / 2) {
+    return;  // Keep previous reading
+  }
 
   if (validSamples == 0) {
     stateMgr.setPumpCurrent(0.0);
@@ -258,28 +259,33 @@ void calibrateCurrentSensor() {
   const int CAL_SAMPLES = 50;
   float sumCurrent = 0.0;
 
-  {
-    I2CScopedLock i2cLock;
-    if (!i2cLock.isLocked()) {
+  int goodSamples = 0;
+
+  for (int i = 0; i < CAL_SAMPLES; i++) {
+    {
+      // Lock only for the ADC read, never across the inter-sample delay
+      I2CScopedLock i2cLock;
+      if (i2cLock.isLocked()) {
+        int16_t adc = ads.readADC_SingleEnded(CURRENT_SENSOR_CHANNEL);
+        float voltage = adc * 0.000125;
+        float acVoltage = voltage - CURRENT_SENSOR_BIAS_VOLTAGE;
+        float current = (acVoltage / CURRENT_SENSOR_BURDEN_RESISTOR) * CURRENT_SENSOR_CT_RATIO;
+
+        sumCurrent += abs(current);  // Use absolute value for offset
+        goodSamples++;
+      }
+    }  // Release I2C lock
+    delay(20);  // BLOCKING: Short delay between ADC samples (acceptable for calibration only)
+  }
+
+  if (goodSamples == 0) {
 #ifndef NO_HARDWARE
-      LOG_ERROR("Failed to lock I2C for calibration");
+    LOG_ERROR("Failed to lock I2C for calibration");
 #endif
-      return;
-    }
+    return;
+  }
 
-    for (int i = 0; i < CAL_SAMPLES; i++) {
-      // Read voltage from ADS1115
-      int16_t adc = ads.readADC_SingleEnded(CURRENT_SENSOR_CHANNEL);
-      float voltage = adc * 0.000125;
-      float acVoltage = voltage - CURRENT_SENSOR_BIAS_VOLTAGE;
-      float current = (acVoltage / CURRENT_SENSOR_BURDEN_RESISTOR) * CURRENT_SENSOR_CT_RATIO;
-
-      sumCurrent += abs(current);  // Use absolute value for offset
-      delay(20);  // BLOCKING: Short delay between ADC samples for accuracy (acceptable for calibration only)
-    }
-  }  // Release I2C lock
-
-  float calibratedOffset = sumCurrent / CAL_SAMPLES;
+  float calibratedOffset = sumCurrent / goodSamples;
 
   // Update offset using StateManager API
   stateMgr.setCurrentOffset(calibratedOffset);

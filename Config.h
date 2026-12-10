@@ -179,6 +179,7 @@
 #define CURRENT_SENSOR_BURDEN_RESISTOR 62.0  // Burden resistor in ohms
 #define CURRENT_SENSOR_CT_RATIO 1000.0     // SCT-013-030 CT ratio (1000:1)
 #define CURRENT_SENSOR_MAX_CURRENT 30.0    // Maximum measurable current (A)
+#define CURRENT_RMS_SAMPLES 100            // ADC reads per RMS reading (~1.3ms each at 860 SPS = ~8 AC cycles)
 
 // Current thresholds
 #define CURRENT_THRESHOLD_PUMP_RUNNING 0.5  // Minimum current to consider pump running (A)
