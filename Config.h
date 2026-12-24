@@ -171,6 +171,8 @@
 #define INVALID_TEMP_LOW 32.0
 #define INVALID_TEMP_HIGH 104.0
 #define MAX_HEATER_TEMP 110.0  // °F - emergency overheat cutoff
+#define HEATER_SENSOR_MAX_TEMP 257.0  // °F - DS18B20 limit. Must stay above MAX_HEATER_TEMP, or overheating looks like a bad sensor
+#define DS18B20_POWER_ON_TEMP_C 85.0  // °C - what the sensor reports before it has measured anything
 
 // Heater short-cycle protection
 #define HEATER_HYSTERESIS 1.0         // °F below target before the heater turns back on

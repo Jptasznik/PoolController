@@ -33,6 +33,7 @@ Line 4: Heat:ON        CLOUD
 | `AT TEMP` | Enabled, water is at the target (heats again more than 1°F below it) |
 | `WAIT 4:32` | Enabled, minimum off time left before restarting |
 | `NO SENSOR` | Enabled, but the inlet sensor isn't reading |
+| `HTR PROBE` | Enabled, but the heater sensor isn't reading, so overheating couldn't be detected |
 | `BAD TEMP` | Enabled, but the inlet reading is outside the safe range |
 | `TOO COLD` / `TOO HOT` | Enabled, but water is outside the min/max heater temperature settings |
 | `MAX HOURS` | Enabled, but the daily runtime limit is reached |
@@ -73,7 +74,8 @@ Line 4: Heat:ON        CLOUD
 - Ends after 15 min OR when temps equalize (±2°F)
 
 ✓ **Temperature sensor validation**
-- Heater disabled if sensor disconnected
+- Heater disabled if the inlet or heater sensor is disconnected
+- Overheat lockout if the heater sensor passes 110°F; restart the controller to clear it
 - Auto-detection and alerts
 
 ✓ **Pump current monitoring** (if ADS1115 + SCT-013 installed)

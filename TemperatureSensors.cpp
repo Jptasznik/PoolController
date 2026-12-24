@@ -157,7 +157,7 @@ void readTemperatures() {
   float heaterC = heaterSensor.getTempCByIndex(0);
   if (heaterC != DEVICE_DISCONNECTED_C) {
     heaterTemp = celsiusToFahrenheit(heaterC);
-    heaterValid = isValidTemperature(heaterTemp);
+    heaterValid = isValidHeaterReading(heaterC);
 
 #ifndef NO_HARDWARE
     if (!heaterValid) {
@@ -235,4 +235,9 @@ float celsiusToFahrenheit(float celsius) {
 
 bool isValidTemperature(float temp) {
   return (temp >= INVALID_TEMP_LOW && temp <= INVALID_TEMP_HIGH);
+}
+
+bool isValidHeaterReading(float tempC) {
+  float temp = celsiusToFahrenheit(tempC);
+  return tempC != DS18B20_POWER_ON_TEMP_C && temp >= INVALID_TEMP_LOW && temp <= HEATER_SENSOR_MAX_TEMP;
 }

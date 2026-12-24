@@ -19,4 +19,7 @@ float celsiusToFahrenheit(float celsius);
 // Validate temperature reading
 bool isValidTemperature(float temp);
 
+// Same for the heater sensor, which must also accept overheating readings
+bool isValidHeaterReading(float tempC);
+
 #endif // TEMPERATURE_SENSORS_H
