@@ -59,7 +59,7 @@ Legend:
 | 37 | **GPIO 23** | Available | I/O | Safe to use. VSPI MOSI. Can be used as GPIO. |
 | 9 | **GPIO 25** | Available | I/O + ADC2_8 + DAC1 | Safe to use. ADC2 disabled when WiFi active. Has DAC output. |
 | 10 | **GPIO 26** | **PUMP ENABLE RELAY** ✓ | I/O + ADC2_9 + DAC2 | Safe to use. ADC2 disabled when WiFi active. Has DAC output. |
-| 11 | **GPIO 27** | Available | I/O + ADC2_7 | Safe to use. Touch capable (T7). ADC2 disabled when WiFi active. |
+| 11 | **GPIO 27** | **INLET TEMP SENSOR** ✓ | I/O + ADC2_7 | Safe to use. Touch capable (T7). ADC2 disabled when WiFi active. |
 | 7 | **GPIO 32** | **HEATER TEMP SENSOR** ✓ | I/O + ADC1_4 | Safe to use. ADC1 works with WiFi. Touch capable (T9). |
 | 8 | **GPIO 33** | **AMBIENT TEMP SENSOR** ✓ | I/O + ADC1_5 | Safe to use. ADC1 works with WiFi. Touch capable (T8). |
 
@@ -68,7 +68,7 @@ Legend:
 | Physical Pin | GPIO | This Project | Type | Notes & Restrictions |
 |--------------|------|-------------|------|---------------------|
 | 5 | **GPIO 34** | Available | Input Only + ADC1_6 | ⚠️ **INPUT ONLY** - No internal pull-up/down. ADC1 works with WiFi. |
-| 6 | **GPIO 35** | **INLET TEMP SENSOR** ✓ | Input Only + ADC1_7 | ⚠️ **INPUT ONLY** - No internal pull-up/down. ADC1 works with WiFi. |
+| 6 | **GPIO 35** | Available | Input Only + ADC1_7 | ⚠️ **INPUT ONLY** - No internal pull-up/down. ADC1 works with WiFi. |
 | 3 | **GPIO 36 (SVP)** | Available | Input Only + ADC1_0 | ⚠️ **INPUT ONLY** - No internal pull-up/down. ADC1 works with WiFi. |
 | 4 | **GPIO 39 (SVN)** | Available | Input Only + ADC1_3 | ⚠️ **INPUT ONLY** - No internal pull-up/down. ADC1 works with WiFi. |
 
@@ -105,20 +105,20 @@ Legend:
 | 10 | 26 | Pump enable relay | 2-channel relay module |
 | 7 | 32 | Heater temperature | DS18B20 sensor #2 |
 | 8 | 33 | Ambient temperature | DS18B20 sensor #3 |
-| 6 | 35 | Inlet temperature | DS18B20 sensor #1 |
+| 11 | 27 | Inlet temperature | DS18B20 sensor #1 |
 
 **I2C Devices (on bus) - Blue wire = SDA (GPIO 21), Yellow wire = SCL (GPIO 22):**
 - LCD Display (address 0x27)
-- MCP23008 (address 0x20) - handles 5 buttons
+- MCP23008 (address 0x20) - handles 4 buttons
 
 ### Available for Expansion (18+ pins)
 
 **Recommended for general use:**
-- GPIO 4, 5, 14, 15, 16, 17, 18, 19, 23, 25, 27
+- GPIO 4, 5, 14, 15, 16, 17, 18, 19, 23, 25
 - **Best choices:** GPIO 16, 17, 18, 19, 23 (no special restrictions)
 
 **Input-only (sensors/switches):**
-- GPIO 34, 36, 39
+- GPIO 34, 35, 36, 39 (not usable for DS18B20/1-Wire)
 - **Note:** Require external pull-ups if needed
 
 **Usable but with caution:**
@@ -132,7 +132,7 @@ Legend:
 - GPIO 36 (SVP) - ADC1_0
 - GPIO 39 (SVN) - ADC1_3
 - GPIO 34 - ADC1_6
-- GPIO 35 - ADC1_7 ✓ Used (inlet temp)
+- GPIO 35 - ADC1_7
 - GPIO 32 - ADC1_4 ✓ Used (heater temp)
 - GPIO 33 - ADC1_5 ✓ Used (ambient temp)
 
@@ -144,7 +144,7 @@ Legend:
 - GPIO 13 - ADC2_4 ✓ Used (pump speed)
 - GPIO 12 - ADC2_5 ✓ Used (heater)
 - GPIO 14 - ADC2_6
-- GPIO 27 - ADC2_7
+- GPIO 27 - ADC2_7 ✓ Used (inlet temp, digital)
 - GPIO 25 - ADC2_8
 - GPIO 26 - ADC2_9 ✓ Used (pump enable)
 
@@ -159,7 +159,7 @@ These pins have capacitive touch sensing capability:
 - T4 = GPIO 13 ✓ Used (pump speed relay)
 - T5 = GPIO 12 ✓ Used (heater relay)
 - T6 = GPIO 14
-- T7 = GPIO 27 ✓ Used (pump enable relay)
+- T7 = GPIO 27 ✓ Used (inlet temp)
 - T8 = GPIO 33 ✓ Used (ambient temp)
 - T9 = GPIO 32
 

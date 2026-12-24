@@ -46,14 +46,14 @@ PoolController/
 **Required Components:**
 - ESP32-WROOM 38-pin development board (or ESP32-S3 N16R8 — see board choice note above)
 - 3x DS18B20 temperature sensors with 4.7kΩ pull-ups
-- SCT-013-030 current transformer (30A max) for pump monitoring
+- SCT-013 100A/50mA current transformer (current output, 2000:1) for pump monitoring
 - ADS1115 16-bit ADC module (I2C)
 - MCP23008 I2C GPIO expander
 - 20x4 I2C LCD display (address 0x27 or 0x3F)
 - 2-channel relay module for pump
 - 1-channel relay or SSR for heater
-- 5 momentary push buttons
-- 62Ω burden resistor and voltage divider circuit for SCT-013
+- 4 momentary push buttons
+- 82Ω burden resistor, 2x 10kΩ bias divider and 10µF capacitor for SCT-013
 
 **Optional Components (for hardware relay interlock):**
 - SN74LS08N quad AND gate (14-pin DIP)
@@ -64,7 +64,7 @@ PoolController/
 **Pin Connections:**
 ```
 Temperature Sensors:
-- GPIO 35 (Pin 6):  Inlet temperature (DS18B20)
+- GPIO 27 (Pin 11): Inlet temperature (DS18B20)
 - GPIO 32 (Pin 7):  Heater outlet temperature (DS18B20)
 - GPIO 33 (Pin 8):  Ambient/outdoor temperature (DS18B20)
 
@@ -85,9 +85,9 @@ I2C Device Addresses (all share Blue/SDA and Yellow/SCL wires):
 MCP23008 Buttons:
 - Buttons connect GP pins to GND (internal pull-ups)
 
-Current Sensor (SCT-013-030):
+Current Sensor (SCT-013 100A/50mA):
 - Connect to ADS1115 channel A0
-- Requires 62Ω burden resistor
+- Requires 82Ω burden resistor (across the CT secondary)
 - Voltage divider to bias to 1.65V (VDD/2)
 - Clamp one wire of pump power through CT
 ```
@@ -159,12 +159,12 @@ char auth[] = "YOUR_ACTUAL_BLYNK_TOKEN_HERE";
 
 ## Button Functions
 
-**Button 1 (GP0):** Toggle heater enable/disable  
-**Button 2 (GP1):** Cycle pump (OFF → LOW → HIGH → OFF)  
+**Button 1 (GP6, White):** Toggle heater enable/disable  
+**Button 2 (GP7, Black):** Cycle pump (OFF → LOW → HIGH → OFF)  
 - **Hold 10 seconds:** Emergency shutdown (both off)  
-**Button 3 (GP2):** Increase target temperature (+1°F)  
-**Button 4 (GP3):** Decrease target temperature (-1°F)  
-**Button 5 (GP4):** Hold 5 seconds for factory reset
+**Button 3 (GP5, Blue):** Decrease target temperature (-1°F)  
+**Button 4 (GP4, Red):** Increase target temperature (+1°F)  
+**Factory reset:** no button fitted - hold MCP23008 GP0 (Pin 10) to GND for 5 seconds
 
 ## Safety Features
 
@@ -180,7 +180,9 @@ char auth[] = "YOUR_ACTUAL_BLYNK_TOKEN_HERE";
    - Ends when 15 minutes elapsed OR temperatures equalize (within 2°F)
 
 3. **Temperature sensor validation**
-   - Heater disabled if sensor disconnected
+   - Heater cuts off on the first bad inlet reading
+   - After 3 bad readings (~15s) failsafe starts: pump forced to LOW, heater disabled
+   - Failsafe clears after 6 good readings in a row (~30s); re-enable the heater yourself
    - Automatic detection and error reporting
 
 4. **Operating hours enforcement**
@@ -191,7 +193,7 @@ char auth[] = "YOUR_ACTUAL_BLYNK_TOKEN_HERE";
    - Target range: 60-104°F
    - Automatic bounds checking
 
-6. **Pump current monitoring** (SCT-013-030 + ADS1115)
+6. **Pump current monitoring** (SCT-013 100A/50mA + ADS1115)
    - Real-time monitoring of pump current draw
    - Automatic detection of pump failure (should be running but no current)
    - Overcurrent detection and alerting
@@ -303,7 +305,7 @@ ESP32 Dev Module** (WROOM) or **ESP32S3 Dev Module** (S3) to match.
 | `PUMP_ENABLE_PIN` | GPIO 26 | **GPIO 4** | Reserved for Octal PSRAM/flash on S3 |
 | `TEMP_HEATER_PIN` | GPIO 32 | **GPIO 5** | Reserved for Octal PSRAM/flash on S3 |
 | `TEMP_AMBIENT_PIN` | GPIO 33 | **GPIO 6** | Reserved for Octal PSRAM/flash on S3 |
-| `TEMP_INLET_PIN` | GPIO 35 | **GPIO 7** | Reserved for Octal PSRAM/flash on S3 |
+| `TEMP_INLET_PIN` | GPIO 27 | **GPIO 7** | Reserved for Octal PSRAM/flash on S3 |
 | `I2C_SDA` | GPIO 21 | GPIO 21 (unchanged) | Valid and free on both boards |
 | `PUMP_SPEED_PIN` | GPIO 13 | GPIO 13 (unchanged) | Valid and free on both boards |
 | `HEATER_PIN` | GPIO 12 | GPIO 12 (unchanged) | Valid and free on both boards |
@@ -387,7 +389,7 @@ Check:
 
 ### WiFi Won't Connect
 
-1. Factory reset: Hold button 5 for 5 seconds
+1. Factory reset: Hold MCP23008 GP0 to GND for 5 seconds
 2. Re-provision using ESP BLE Prov app
 3. Check WiFi credentials
 4. Ensure 2.4GHz network (ESP32 doesn't support 5GHz)

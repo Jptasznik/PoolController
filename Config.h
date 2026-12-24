@@ -9,7 +9,7 @@
 // - ESP32-S3 does not have GPIO22-25 (present on the original ESP32)
 // - ESP32-S3 N16R8 modules use Octal SPI PSRAM, which reserves GPIO26-37
 //   internally for the flash/PSRAM interface (unusable as GPIO)
-//#define BOARD_ESP32_WROOM      1   // Original ESP32-WROOM-32 38-pin dev board
+#define BOARD_ESP32_WROOM      1   // Original ESP32-WROOM-32 38-pin dev board
 #define BOARD_ESP32S3_N16R8    2   // ESP32-S3 N16R8 (16MB flash, 8MB Octal PSRAM)
 
 #define TARGET_BOARD BOARD_ESP32_WROOM
@@ -77,9 +77,10 @@
 #if TARGET_BOARD == BOARD_ESP32_WROOM
 
 // Temperature Sensors (1-Wire)
-#define TEMP_INLET_PIN 27  // Gray
-#define TEMP_HEATER_PIN 32 // Purple
-#define TEMP_AMBIENT_PIN 33    // Orange 3rd sensor - ambient/outdoor temperature
+// Inlet must NOT go on GPIO 34-39: those are input-only, and 1-Wire has to drive the line.
+#define TEMP_INLET_PIN 27      // Gray wire
+#define TEMP_HEATER_PIN 32     // Purple wire
+#define TEMP_AMBIENT_PIN 33    // Orange wire - 3rd sensor, ambient/outdoor
 
 // I2C Bus (shared by LCD and MCP23008)
 #define I2C_SDA 21
@@ -93,8 +94,8 @@
 #elif TARGET_BOARD == BOARD_ESP32S3_N16R8
 
 // Temperature Sensors (1-Wire)
-// Original pins (35/32/33) are reserved for Octal PSRAM/flash on this module
-#define TEMP_INLET_PIN 7        // was 35
+// WROOM pins 32/33 are reserved for Octal PSRAM/flash on this module
+#define TEMP_INLET_PIN 7        // 27 on WROOM
 #define TEMP_HEATER_PIN 5       // was 32
 #define TEMP_AMBIENT_PIN 6      // was 33 - 3rd sensor - ambient/outdoor temperature
 
@@ -128,14 +129,13 @@
 // ============================================
 // MCP23008 BUTTON PIN ASSIGNMENTS
 // ============================================
-// TEMP DIAGNOSTIC SWAP: Heater/Pump <-> TempUp/TempDown remapped to isolate
-// whether GP0/GP1 not responding is a wiring/pin fault or a switch fault.
-// Revert to the original GP0/1/2/3 mapping once diagnosis is complete.
-#define BUTTON_HEATER 6        // GP6
-#define BUTTON_PUMP 7          // GP7
-#define BUTTON_TEMP_UP 4       // GP4
-#define BUTTON_TEMP_DOWN 5     // GP5
-#define BUTTON_RESET 0         // GP0
+// Matches the wiring on the board (4 buttons on GP4-GP7; GP1-GP3 unused).
+#define BUTTON_TEMP_UP 4       // GP4 - Red wire
+#define BUTTON_TEMP_DOWN 5     // GP5 - Blue wire
+#define BUTTON_HEATER 6        // GP6 - White wire
+#define BUTTON_PUMP 7          // GP7 - Black wire (hold 10s = emergency shutdown)
+#define BUTTON_RESET 0         // GP0 - no button fitted; hold GP0 to GND 5s for factory reset
+#define MCP23008_PIN_COUNT 8   // GP0-GP7, all scanned
 
 // ============================================
 // TIMING CONSTANTS (milliseconds)
@@ -145,7 +145,7 @@
 #define LCD_UPDATE_INTERVAL 1000      // 1 second
 #define BLYNK_UPDATE_INTERVAL 2000    // 2 seconds
 #define SINRIC_TEMP_UPDATE_INTERVAL 30000  // 30 seconds
-#define CONTROL_CYCLE_INTERVAL 1000  // 60 seconds
+#define CONTROL_CYCLE_INTERVAL 1000   // 1 second - relays are only driven here, so this is the button-to-relay delay
 #define BUTTON_SCAN_INTERVAL 50       // 50ms
 #define BUTTON_DEBOUNCE_TIME 50       // 50ms
 #define BUTTON_HOLD_CHECK_INTERVAL 100  // 100ms
@@ -171,14 +171,19 @@
 #define INVALID_TEMP_HIGH 104.0
 #define MAX_HEATER_TEMP 110.0  // °F - emergency overheat cutoff
 
+// Sensor failsafe (counted in TEMP_READ_INTERVAL steps, 5s each)
+#define SENSOR_FAILURE_READS 3    // Bad inlet readings before failsafe (~15s; heater cuts off on the first)
+#define SENSOR_RECOVERY_READS 6   // Good readings in a row before failsafe clears (~30s)
+
 // ============================================
-// CURRENT SENSOR CONFIGURATION (SCT-013-030 + ADS1115)
+// CURRENT SENSOR CONFIGURATION (SCT-013-000, 100A/50mA + ADS1115)
 // ============================================
 #define CURRENT_SENSOR_CHANNEL 0           // ADS1115 channel (A0)
 #define CURRENT_SENSOR_BIAS_VOLTAGE 1.65   // Bias voltage (half of 3.3V)
-#define CURRENT_SENSOR_BURDEN_RESISTOR 62.0  // Burden resistor in ohms
-#define CURRENT_SENSOR_CT_RATIO 1000.0     // SCT-013-030 CT ratio (1000:1)
+#define CURRENT_SENSOR_BURDEN_RESISTOR 82.0  // Burden resistor in ohms (clips at ~28A RMS; see WIRING_GUIDE.md)
+#define CURRENT_SENSOR_CT_RATIO 2000.0     // CT ratio for 100A/50mA (2000:1)
 #define CURRENT_SENSOR_MAX_CURRENT 30.0    // Maximum measurable current (A)
+#define CURRENT_RMS_SAMPLES 100            // ADC reads per RMS reading (~1.3ms each at 860 SPS = ~8 AC cycles)
 
 // Current thresholds
 #define CURRENT_THRESHOLD_PUMP_RUNNING 0.5  // Minimum current to consider pump running (A)

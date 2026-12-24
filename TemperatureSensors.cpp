@@ -32,13 +32,9 @@ void initTemperatureSensors() {
   ambientSensor.begin();
 
 #ifndef NO_HARDWARE
-  LOG_INFO("===============================================================");
-  LOG_INFO("===============================================================");
   LOG_INFOF("Inlet sensor devices: %d", inletSensor.getDeviceCount());
   LOG_INFOF("Heater sensor devices: %d", heaterSensor.getDeviceCount());
   LOG_INFOF("Ambient sensor devices: %d", ambientSensor.getDeviceCount());
-  LOG_INFO("===============================================================");
-  LOG_INFO("===============================================================");
 #endif
 
   // Set resolution to 12-bit (0.0625°C precision)
@@ -51,6 +47,62 @@ void initTemperatureSensors() {
   LOG_WARN("Temperature sensors DISABLED (ENABLE_TEMPERATURE_SENSORS not defined)");
 #endif
 }
+
+// ============================================
+// SENSOR FAILSAFE
+// ============================================
+
+#if ENABLE_TEMPERATURE_SENSORS
+static const char* const REASON_INLET_FAILURE = "INLET_SENSOR_FAILURE";
+static const char* const REASON_BOTH_FAILED = "CRITICAL_SENSOR_FAILURE";
+
+// Enter failsafe after SENSOR_FAILURE_READS bad inlet readings, and leave it after
+// SENSOR_RECOVERY_READS good ones in a row. Bad readings are only forgotten after
+// that same good run, so a sensor flickering between good and bad still trips it.
+// Only failsafes raised here are cleared here - never an overheat.
+static void updateSensorFailsafe(bool inletValid, bool heaterValid) {
+  static uint8_t badReads = 0;
+  static uint8_t goodStreak = 0;
+
+  StateManager& stateMgr = StateManager::getInstance();
+  bool inFailsafe = stateMgr.isInFailsafeMode();
+  bool bothFailed = inFailsafe && strcmp(stateMgr.getFailsafeReason(), REASON_BOTH_FAILED) == 0;
+  bool inletFailed = inFailsafe && strcmp(stateMgr.getFailsafeReason(), REASON_INLET_FAILURE) == 0;
+
+  if (!inletValid) {
+    goodStreak = 0;
+    if (badReads < SENSOR_FAILURE_READS) {
+      badReads++;
+#ifndef NO_HARDWARE
+      LOG_WARNF("Bad inlet reading %d of %d before failsafe", badReads, SENSOR_FAILURE_READS);
+#endif
+    }
+#ifndef NO_HARDWARE
+    if (badReads >= SENSOR_FAILURE_READS && !inFailsafe) {
+      enterFailsafeMode(heaterValid ? REASON_INLET_FAILURE : REASON_BOTH_FAILED);
+    }
+#endif
+    return;
+  }
+
+  // If both sensors had failed, both must be back before the readings count as good
+  if (bothFailed && !heaterValid) {
+    goodStreak = 0;
+    return;
+  }
+
+  if (goodStreak < SENSOR_RECOVERY_READS) {
+    goodStreak++;
+  }
+  if (goodStreak >= SENSOR_RECOVERY_READS) {
+    badReads = 0;
+    if (inletFailed || bothFailed) {
+      clearFailsafeMode();
+      LOG_WARN("Sensors recovered - heater stays OFF until re-enabled");
+    }
+  }
+}
+#endif
 
 // ============================================
 // TEMPERATURE READING
@@ -106,59 +158,23 @@ void readTemperatures() {
 #ifndef NO_HARDWARE
     if (!ambientValid) {
       LOG_WARNF("Ambient temp out of range: %.1f", ambientTemp);
-    } else {
-      LOG_INFOF("Ambient temp: %.1f", ambientTemp);
     }
   } else {
     LOG_WARN("Ambient sensor disconnected");
 #endif
   }
 
-  // Check for critical sensor failure (both primary sensors failed)
+  // Update state first. An invalid inlet reading turns the heater off on the
+  // next control cycle, without waiting for failsafe.
   StateManager& stateMgr = StateManager::getInstance();
-
-  if (!inletValid && !heaterValid) {
-#ifndef NO_HARDWARE
-    LOG_ERROR("CRITICAL: Both inlet and heater sensors failed!");
-#endif
-
-    // Update state first
-    stateMgr.setInletTemp(inletTemp);
-    stateMgr.setInletTempValid(inletValid);
-    stateMgr.setHeaterTemp(heaterTemp);
-    stateMgr.setHeaterTempValid(heaterValid);
-    stateMgr.setAmbientTemp(ambientTemp);
-    stateMgr.setAmbientTempValid(ambientValid);
-
-#ifndef NO_HARDWARE
-    // Enter failsafe mode if not already in it
-    if (!stateMgr.isInFailsafeMode()) {
-      enterFailsafeMode("CRITICAL_SENSOR_FAILURE");
-    }
-    return;
-#else
-    return;  // Skip failsafe in NO_HARDWARE mode
-#endif
-  }
-
-  // Check for single critical sensor failure
-  if (!inletValid) {
-#ifndef NO_HARDWARE
-    LOG_ERROR("CRITICAL: Inlet temperature sensor failure!");
-    // Enter failsafe if not already in it
-    if (!stateMgr.isInFailsafeMode()) {
-      enterFailsafeMode("INLET_SENSOR_FAILURE");
-    }
-#endif
-  }
-
-  // Update state
   stateMgr.setInletTemp(inletTemp);
   stateMgr.setInletTempValid(inletValid);
   stateMgr.setHeaterTemp(heaterTemp);
   stateMgr.setHeaterTempValid(heaterValid);
   stateMgr.setAmbientTemp(ambientTemp);
   stateMgr.setAmbientTempValid(ambientValid);
+
+  updateSensorFailsafe(inletValid, heaterValid);
 
   // Log valid temperatures (using local copies)
   // Build a single formatted string for all valid temperatures

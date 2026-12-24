@@ -31,7 +31,7 @@ The ESP32 controller and all peripheral devices operate on **5V DC** power suppl
 | **SN74LS04N Inverter IC** | 1 | 1.6 | 0.008 | 1 gate used, hardware interlock |
 | **SRD-03VDC-SL-C Relays** | 3 max | 90 each | 0.27 each | Coil energized |
 | **Pull-up Resistors (4.7kΩ)** | 3 | <1 | <0.01 | For 1-Wire sensors |
-| **SCT-013-030 Current Sensor** | 1 | 0 | 0 | Passive current transformer |
+| **SCT-013 100A/50mA Current Sensor** | 1 | 0 | 0 | Passive current transformer |
 | **Push Buttons** | 5 | Negligible | ~0 | Passive components |
 
 ### Control System Power Summary

@@ -108,6 +108,19 @@ void applyHeaterState() {
 // HEATER DECISION LOGIC
 // ============================================
 
+// The control cycle runs every second and WARN logs are written to flash,
+// so log why the heater is blocked only when the reason changes.
+enum HeaterBlockReason {
+  BLOCK_NONE, BLOCK_SENSOR, BLOCK_RANGE, BLOCK_MIN_TEMP, BLOCK_MAX_TEMP, BLOCK_RUNTIME
+};
+static HeaterBlockReason lastBlockReason = BLOCK_NONE;
+
+static bool isNewBlockReason(HeaterBlockReason reason) {
+  bool changed = (reason != lastBlockReason);
+  lastBlockReason = reason;
+  return changed;
+}
+
 bool shouldHeaterBeOn() {
   // Read all state values using StateManager API
   StateManager& stateMgr = StateManager::getInstance();
@@ -125,6 +138,7 @@ bool shouldHeaterBeOn() {
   // Heater turns ON when ALL conditions met:
   // 1. Heater enabled by user
   if (!heaterEnabled) {
+    lastBlockReason = BLOCK_NONE;
     return false;
   }
 
@@ -144,26 +158,26 @@ bool shouldHeaterBeOn() {
   }
 
   // 4. Within operating hours
-  // if (!isWithinOperatingHours()) {
-  //   return false;
-  // }
+  if (!isWithinOperatingHours()) {
+    return false;
+  }
 
   // 5. Valid temperature reading
   if (!inletTempValid) {
-    LOG_WARN("Heater OFF: Invalid temperature sensor");
+    if (isNewBlockReason(BLOCK_SENSOR)) LOG_WARN("Heater OFF: Invalid temperature sensor");
     return false;
   }
 
   // 6. Temperature check (hard safety limits)
   if (inletTemp < INVALID_TEMP_LOW || inletTemp > INVALID_TEMP_HIGH) {
-    LOG_WARN("Heater OFF: Temperature out of safe range");
+    if (isNewBlockReason(BLOCK_RANGE)) LOG_WARN("Heater OFF: Temperature out of safe range");
     return false;
   }
 
   // 7. User-configurable minimum heater temperature
   if (inletTemp < minHeaterTemp) {
 #ifndef NO_HARDWARE
-    LOG_WARNF("Heater OFF: Water temp %.1f°F below minimum %.1f°F", inletTemp, minHeaterTemp);
+    if (isNewBlockReason(BLOCK_MIN_TEMP)) LOG_WARNF("Heater OFF: Water temp %.1f°F below minimum %.1f°F", inletTemp, minHeaterTemp);
 #endif
     return false;
   }
@@ -171,16 +185,18 @@ bool shouldHeaterBeOn() {
   // 8. User-configurable maximum heater temperature
   if (inletTemp >= maxHeaterTemp) {
 #ifndef NO_HARDWARE
-    LOG_WARNF("Heater OFF: Water temp %.1f°F at or above maximum %.1f°F", inletTemp, maxHeaterTemp);
+    if (isNewBlockReason(BLOCK_MAX_TEMP)) LOG_WARNF("Heater OFF: Water temp %.1f°F at or above maximum %.1f°F", inletTemp, maxHeaterTemp);
 #endif
     return false;
   }
 
   // 9. Runtime limit check
   if (isRuntimeLimitExceeded()) {
-    LOG_WARN("Heater OFF: Daily runtime limit exceeded");
+    if (isNewBlockReason(BLOCK_RUNTIME)) LOG_WARN("Heater OFF: Daily runtime limit exceeded");
     return false;
   }
+
+  lastBlockReason = BLOCK_NONE;
 
   // 10. Inlet temperature < Target temperature
   if (inletTemp >= targetTemp) {
