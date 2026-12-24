@@ -7,6 +7,7 @@
 #include "I2CMutex.h"
 #include "SettingsManager.h"
 #include "LCDDisplay.h"
+#include "TaskManager.h"
 #include <Adafruit_MCP23X08.h>
 #include <WiFi.h>
 #include <WiFiProv.h>
@@ -19,14 +20,14 @@ Adafruit_MCP23X08 mcp;
 struct ButtonState {
   bool pressed;
   bool lastState;
+  bool holdHandled;  // Hold action already done for this press
   unsigned long pressStartTime;
   unsigned long lastDebounceTime;
 };
 
-ButtonState buttons[5];  // 5 buttons on GP0-GP4
+ButtonState buttons[MCP23008_PIN_COUNT];  // One slot per GP pin, indexed by BUTTON_*
 
 // Timing variables
-unsigned long lastButtonScan = 0;
 unsigned long lastHoldCheck = 0;
 #endif
 
@@ -57,9 +58,10 @@ void initButtons() {
   LOG_INFO("MCP23008 found at address 0x20");
 
   // Configure all button pins as inputs with pull-ups
-  for (int i = 0; i <= 4; i++) {
+  for (int i = 0; i < MCP23008_PIN_COUNT; i++) {
     mcp.pinMode(i, INPUT_PULLUP);
     buttons[i].pressed = false;
+    buttons[i].holdHandled = false;
     buttons[i].lastState = true;  // Pull-up means HIGH when not pressed
     buttons[i].pressStartTime = 0;
     buttons[i].lastDebounceTime = 0;
@@ -79,11 +81,8 @@ void scanButtons() {
 #if ENABLE_BUTTONS
   unsigned long now = millis();
 
-  // Scan buttons at regular interval
-  if (now - lastButtonScan < BUTTON_SCAN_INTERVAL) {
-    return;
-  }
-  lastButtonScan = now;
+  // buttonScanTask calls this every BUTTON_SCAN_INTERVAL. Don't check the interval
+  // again here: 1ms of jitter would skip a whole scan.
 
   // Read all button states with I2C lock
   uint8_t gpio;
@@ -96,7 +95,7 @@ void scanButtons() {
   }  // Release I2C lock
 
   // Check each button
-  for (int i = 0; i <= 4; i++) {
+  for (int i = 0; i < MCP23008_PIN_COUNT; i++) {
     bool currentState = !(gpio & (1 << i));  // Invert because pull-up (LOW = pressed)
 
     // Debouncing
@@ -109,7 +108,18 @@ void scanButtons() {
       if (currentState && !buttons[i].pressed) {
         // Button just pressed - record press start time
         buttons[i].pressed = true;
+        buttons[i].holdHandled = false;
         buttons[i].pressStartTime = now;
+        LOG_DEBUGF("GP%d pressed", i);  // Once per press; DEBUG is not written to flash
+
+        // Temperature acts on press. Heater and pump wait for release (below).
+        if (i == BUTTON_TEMP_UP) {
+          handleTempUpButton();
+          requestLCDRefresh();
+        } else if (i == BUTTON_TEMP_DOWN) {
+          handleTempDownButton();
+          requestLCDRefresh();
+        }
       } else if (!currentState && buttons[i].pressed) {
         // Button just released - handle short press
         unsigned long pressDuration = now - buttons[i].pressStartTime;
@@ -120,20 +130,16 @@ void scanButtons() {
           switch (i) {
             case BUTTON_HEATER:
               handleHeaterButton();
+              requestControlCycle();  // Work out the new heater state now so the LCD can show it
               break;
             case BUTTON_PUMP:
               handlePumpButton();
-              break;
-            case BUTTON_TEMP_UP:
-              handleTempUpButton();
-              break;
-            case BUTTON_TEMP_DOWN:
-              handleTempDownButton();
               break;
             case BUTTON_RESET:
               // Don't handle short press for reset (only hold action)
               break;
           }
+          requestLCDRefresh();
         }
       }
     }
@@ -145,17 +151,29 @@ void scanButtons() {
   if (now - lastHoldCheck >= BUTTON_HOLD_CHECK_INTERVAL) {
     lastHoldCheck = now;
     
-    // Emergency shutdown (Button 2 - Pump button)
-    if (buttons[BUTTON_PUMP].pressed) {
+    // Quiet hours override (heater button). Acts while still held, so the LCD shows it.
+    ButtonState& heaterButton = buttons[BUTTON_HEATER];
+    if (heaterButton.pressed && !heaterButton.holdHandled &&
+        now - heaterButton.pressStartTime >= QUIET_OVERRIDE_HOLD_TIME) {
+      heaterButton.holdHandled = true;
+      handleHeaterHold();
+      requestControlCycle();
+      requestLCDRefresh();
+    }
+
+    // Emergency shutdown (pump button)
+    if (buttons[BUTTON_PUMP].pressed && !buttons[BUTTON_PUMP].holdHandled) {
       unsigned long holdTime = now - buttons[BUTTON_PUMP].pressStartTime;
       if (holdTime >= EMERGENCY_SHUTDOWN_HOLD_TIME) {
         LOG_WARN("Emergency shutdown hold detected!");
+        // Mark it handled rather than clearing pressed: a button still held would count as
+        // a new press, and letting go would be a tap that cancels the shutdown
+        buttons[BUTTON_PUMP].holdHandled = true;
         triggerEmergencyShutdown();
-        buttons[BUTTON_PUMP].pressed = false;  // Prevent repeat
       }
     }
 
-    // Factory reset (Button 5)
+    // Factory reset (GP0 held to GND)
     if (buttons[BUTTON_RESET].pressed) {
       unsigned long holdTime = now - buttons[BUTTON_RESET].pressStartTime;
       if (holdTime >= FACTORY_RESET_HOLD_TIME) {
@@ -190,6 +208,14 @@ void handleHeaterButton() {
   if (stateMgr.isEmergencyShutdown()) {
     clearEmergencyShutdown();
   }
+}
+
+void handleHeaterHold() {
+  LOG_INFO("Button: Heater hold");
+  if (!StateManager::getInstance().isHeaterEnabled()) {
+    setHeaterEnabledState(true);  // Refused during shutdown, failsafe or overheat lockout
+  }
+  startQuietOverride();
 }
 
 void handlePumpButton() {

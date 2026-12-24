@@ -274,7 +274,7 @@ The logging framework includes **persistent storage** in ESP32 NVS flash memory:
 - **Dynamic Buffer Size** - Configurable buffer size (12-100 entries) via Blynk
 - **Circular Log Buffer** - Stores recent log entries in flash memory
 - **Remote Control** - Blynk virtual pins for log level and buffer size
-- **Flash Wear Protection** - Only INFO/WARN/ERROR messages stored (DEBUG excluded)
+- **Flash Wear Protection** - Only INFO/WARN/ERROR messages stored (DEBUG excluded). Repeating status lines pass `saveToFlash=false` to `log()`
 
 **NVS Functions:**
 ```cpp
@@ -359,7 +359,7 @@ Here are real examples of log output from the system:
 [1567] [INF] [TASKS] Initializing FreeRTOS Tasks
 [2345] [INF] [TEMP] Initializing temperature sensors...
 [2456] [INF] [CURRENT] ADS1115 initialized successfully
-[5678] [DBG] [TEMP] Inlet: 72.5°F  Heater: 75.2°F  Ambient: 68.1°F
+[5678] [INF] [TEMP] Inlet: 72.5°F  Heater: 75.2°F  Ambient: 68.1°F
 [8901] [INF] [STATE] Target temperature: 78.0°F
 [9012] [INF] [HEATER] Heater status changed: ON (Inlet: 72.5°F, Target: 78.0°F)
 [9023] [WRN] [HEATER] SAFETY: Starting pump (LOW) because heater is ON
@@ -418,13 +418,13 @@ The system runs **6 concurrent tasks** across the ESP32's dual cores:
    - **Uses I2C mutex** (LCD on address 0x27)
 
 4. **ButtonScanTask** (Priority: 3 - highest)
-   - Interval: 50 milliseconds
+   - Interval: 20 milliseconds
    - Function: Scan MCP23008 button inputs
    - Watchdog: 500 milliseconds
    - **Uses I2C mutex** (MCP23008 on address 0x20)
 
 5. **ControlSystemTask** (Priority: 2)
-   - Interval: 60 seconds
+   - Interval: 1 second
    - Function: Run heater/pump control logic, safety checks
    - Watchdog: 180 seconds
    - No I2C access (only state modification)
@@ -481,8 +481,8 @@ Each task has its own watchdog timer configured with appropriate timeouts:
 | TemperatureSensorTask | 15s | 3x task interval (5s) + margin |
 | CurrentMonitorTask | 6s | 3x task interval (2s) + margin |
 | LCDUpdateTask | 3s | 3x task interval (1s) + margin |
-| ButtonScanTask | 500ms | 10x task interval (50ms) + margin |
-| ControlSystemTask | 180s | 3x task interval (60s) + margin |
+| ButtonScanTask | 500ms | 25x task interval (20ms) |
+| ControlSystemTask | 180s | Shared global timeout, far above the 1s interval |
 | Main Loop | 30s | Network operations can be slow |
 
 **Important:** Each task calls `esp_task_wdt_reset()` at the start of every loop iteration. If a task hangs, the watchdog will trigger a system reset.
@@ -699,9 +699,9 @@ This color coding should be used in all wiring diagrams and physical connections
 **`BOARD_ESP32_WROOM` (default):**
 
 Temperature Sensors (1-Wire DS18B20):
-- `TEMP_INLET_PIN` (GPIO 35, Pin 6) - Water inlet temperature
+- `TEMP_INLET_PIN` (GPIO 27, Pin 11) - Water inlet temperature
 - `TEMP_HEATER_PIN` (GPIO 32, Pin 7) - Heater outlet temperature
-- `TEMP_AMBIENT_PIN` (GPIO 33, Pin 8) - Ambient/outdoor temperature
+- `TEMP_AMBIENT_PIN` (GPIO 16, Pin 27) - Ambient/outdoor temperature
 
 I2C Bus (shared):
 - `I2C_SDA` (GPIO 21, Pin 33) - **Blue** - Data line
@@ -715,9 +715,9 @@ Control Outputs:
 **`BOARD_ESP32S3_N16R8`:**
 
 Temperature Sensors (1-Wire DS18B20):
-- `TEMP_INLET_PIN` (GPIO 7, was GPIO 35) - Water inlet temperature
+- `TEMP_INLET_PIN` (GPIO 7, GPIO 27 on WROOM) - Water inlet temperature
 - `TEMP_HEATER_PIN` (GPIO 5, was GPIO 32) - Heater outlet temperature
-- `TEMP_AMBIENT_PIN` (GPIO 6, was GPIO 33) - Ambient/outdoor temperature
+- `TEMP_AMBIENT_PIN` (GPIO 6, GPIO 16 on WROOM) - Ambient/outdoor temperature
 
 I2C Bus (shared):
 - `I2C_SDA` (GPIO 21, unchanged) - **Blue** - Data line
@@ -739,7 +739,7 @@ Control Outputs:
    - GPIO 0: Boot mode pin - avoid using
    - GPIO 2: Connected to onboard LED
    - GPIO 6-11: Connected to SPI flash - DO NOT USE
-   - GPIO 34-39: Input only, no pull-ups
+   - GPIO 34-39: Input only, no pull-ups - cannot be used for DS18B20 (1-Wire must drive the line)
 
 2. **ESP32-S3 Pin Restrictions (N16R8 / Octal PSRAM modules):**
    - GPIO 22-25: **Do not exist on the ESP32-S3 chip at all** (present on the original ESP32 — the single most common porting mistake, since `I2C_SCL = 22` silently hangs the boot with no error if left unchanged)
@@ -810,12 +810,32 @@ This system has **mandatory safety interlocks**. When modifying code:
 3. **Sensor validation**
    - Location: `TemperatureSensors.cpp`
    - Heater disabled if sensor reading invalid
-   - Valid range: 32-104°F
+   - Valid range: 32-104°F for inlet and ambient. The heater sensor accepts up to
+     `HEATER_SENSOR_MAX_TEMP` (`isValidHeaterReading()`), because the overheat check ignores invalid
+     readings: capping it at 104°F would stop the `MAX_HEATER_TEMP` shutoff from ever triggering
+   - Heater is also blocked while the heater sensor is invalid. That pauses heating but does not
+     start failsafe
+   - Heater cuts off on the first bad inlet reading; failsafe (pump forced LOW, heater
+     disabled) starts after `SENSOR_FAILURE_READS` bad readings
+   - Sensor failsafe clears after `SENSOR_RECOVERY_READS` good readings in a row; the
+     heater stays disabled until re-enabled by the user. Overheat failsafe never auto-clears
 
 4. **Operating hours enforcement**
    - Location: `HeaterControl.cpp`
    - `isWithinOperatingHours()` check
    - Uses NTP-synchronized time
+   - Holding the heater button (`QUIET_OVERRIDE_HOLD_TIME`) overrides this check only, through
+     `startQuietOverride()`. Refused while the heater is locked out. `updateQuietOverride()` ends it
+     when the heater is switched off or operating hours begin; it is never saved to flash
+
+   Whenever the heater is enabled but blocked, `shouldHeaterBeOn()` records a `HeaterBlockReason`,
+   logs it once, and the LCD shows it through `getHeaterDisplayText()`. Any new blocking
+   condition needs its own reason, log line and display text (9 characters at most).
+
+5. **Heater short-cycle protection**
+   - Location: `HeaterControl.cpp` - `shouldHeaterBeOn()` / `runControlSystem()`
+   - `HEATER_HYSTERESIS` (1°F below target to restart) and `HEATER_MIN_OFF_TIME` (5 min)
+   - Only ever delays turning ON; every OFF path stays immediate
 
 #### DO NOT Modify These Without Understanding Safety Implications:
 - `canPumpTurnOff()` in StateManager.cpp
@@ -1070,7 +1090,7 @@ See `3RD_SENSOR_ADDITION.md` for detailed guide. Key steps:
 
 1. **Define in Config.h:**
 ```cpp
-#define BUTTON_NEW_FUNCTION 5  // GP5 on MCP23008
+#define BUTTON_NEW_FUNCTION 1  // GP1 on MCP23008 (GP1-GP3 are free)
 ```
 
 2. **Add handler in ButtonHandler.cpp:**
@@ -1195,7 +1215,7 @@ For development and testing **without physical hardware** connected, the system 
 - ✅ Control system decisions
 - ✅ Logging framework
 - ✅ Serial monitor output
-- ✅ User-initiated factory reset (Button 5 held)
+- ✅ User-initiated factory reset (MCP23008 GP0 held to GND)
 - ✅ OTA updates (if WiFi connected)
 
 **What won't work without hardware:**
@@ -1413,9 +1433,9 @@ void myTask(void* parameter) {
 **Task Intervals (defined in Config.h):**
 - Temperature reading: 5s (TEMP_READ_INTERVAL)
 - Current monitoring: 2s (CURRENT_READ_INTERVAL)
-- LCD update: 1s (LCD_UPDATE_INTERVAL)
-- Button scan: 50ms (BUTTON_SCAN_INTERVAL)
-- Control cycle: 60s (CONTROL_CYCLE_INTERVAL)
+- LCD update: 1s (LCD_UPDATE_INTERVAL), or immediately via `requestLCDRefresh()`
+- Button scan: 20ms (BUTTON_SCAN_INTERVAL)
+- Control cycle: 1s (CONTROL_CYCLE_INTERVAL)
 - Blynk update: 2s (BLYNK_UPDATE_INTERVAL)
 
 **Important Notes:**
@@ -1465,7 +1485,6 @@ if (elapsed > SANITY_THRESHOLD) {
 - `isCooldownComplete()` - Uses 1 hour sanity check (`COOLDOWN_SANITY_CHECK`)
 - `updatePumpRuntime()` - Uses 1 hour sanity check (prevents runtime corruption)
 - `getRecentDisconnectCount()` - Uses `MILLIS_OVERFLOW_THRESHOLD` to detect invalid timestamps
-- `isProvisioningHung()` - Uses `MILLIS_OVERFLOW_THRESHOLD` to detect overflow
 
 **3. Overflow Detection Constant**
 
@@ -1606,14 +1625,13 @@ void resetWiFiFailureCount();      // Set to 0 and save
 
 #### Runtime Failure Detection
 
-**Problem:** WiFi may fail after successful boot (provisioning hangs, excessive disconnects).
+**Problem:** WiFi may fail after successful boot (bad credentials, excessive disconnects).
 
 **Solution:** Monitor WiFi health at runtime and auto-recover if issues detected.
 
 **Configuration** (Config.h):
 ```cpp
 #define WIFI_CRED_VALIDATION_TIMEOUT 60000    // 1 minute - credential validation timeout
-#define WIFI_PROVISIONING_TIMEOUT 300000      // 5 minutes max for provisioning
 #define WIFI_DISCONNECT_WINDOW 600000         // 10 minutes time window
 #define WIFI_MAX_DISCONNECTS 10               // Max disconnects in time window
 #define WIFI_RUNTIME_CHECK_INTERVAL 10000     // Check every 10 seconds
@@ -1621,20 +1639,17 @@ void resetWiFiFailureCount();      // Set to 0 and save
 
 **Failure Scenarios Detected:**
 
-1. **Provisioning Hang** - Provisioning started but no connection after 5 minutes
-2. **Credential Validation Timeout** - Credentials received but not validated within 1 minute
-3. **Excessive Disconnects** - More than 10 disconnects within 10 minutes
+1. **Credential Validation Timeout** - Credentials received but not validated within 1 minute
+2. **Excessive Disconnects** - More than 10 disconnects within 10 minutes
+
+Waiting to be provisioned is **not** a failure: it never times out, reboots, or counts
+toward `WIFI_MAX_BOOT_FAILURES`. The controller keeps running offline.
 
 **Implementation** (PoolController.ino main loop):
 ```cpp
 // Check every 10 seconds
 if (now - lastWiFiRuntimeCheck >= WIFI_RUNTIME_CHECK_INTERVAL) {
   lastWiFiRuntimeCheck = now;
-
-  // Check for provisioning hang
-  if (isProvisioningHung()) {
-    handleWiFiRuntimeFailure("Provisioning timeout - no response for 5 minutes");
-  }
 
   // Check for credential validation timeout
   if (state.credentialsReceived) {
@@ -1656,7 +1671,6 @@ if (now - lastWiFiRuntimeCheck >= WIFI_RUNTIME_CHECK_INTERVAL) {
 ```cpp
 void recordWiFiDisconnect();           // Called on WiFi disconnect event
 int getRecentDisconnectCount();        // Count disconnects in time window
-bool isProvisioningHung();             // Check if provisioning timed out
 void clearWiFiRuntimeTracking();       // Clear tracking on successful connection
 ```
 
@@ -1761,7 +1775,7 @@ Used for operating hours enforcement in HeaterControl.cpp.
 The WiFi management system provides:
 - ✅ **Easy provisioning** via BLE and mobile app
 - ✅ **Automatic recovery** from boot failures (5 consecutive failures → reset credentials)
-- ✅ **Runtime monitoring** (provisioning hangs, excessive disconnects)
+- ✅ **Runtime monitoring** (bad credentials, excessive disconnects)
 - ✅ **Persistent credentials** stored in ESP32 flash
 - ✅ **Graceful offline mode** - local controls always work
 - ✅ **Millis() overflow handling** in disconnect tracking
@@ -1862,7 +1876,7 @@ This ensures the pool controller remains operational and automatically recovers 
   several short lock/unlock scopes over one long one — see
   `updateLCDDisplay()` in `LCDDisplay.cpp`, which locks/unlocks once per
   LCD line rather than once for the whole 4-line redraw, specifically to
-  give `ButtonScanTask` (50ms interval, 100ms lock timeout) frequent
+  give `ButtonScanTask` (20ms interval, 100ms lock timeout) frequent
   chances to interleave. Also consider `Wire.setClock(400000)` (set in
   `PoolController.ino` `setup()`) over the default 100kHz where the
   connected I2C devices support Fast Mode — it directly cuts every
@@ -1896,10 +1910,13 @@ Baud: 115200
 ```
 
 #### Factory Reset
-Hold Button 5 (BUTTON_RESET on GP4) for 5 seconds
+Hold MCP23008 GP0 (BUTTON_RESET, no button fitted) to GND for 5 seconds
+
+#### Override Quiet Hours
+Hold Button 1 (BUTTON_HEATER on GP6) for 3 seconds
 
 #### Emergency Shutdown
-Hold Button 2 (BUTTON_PUMP on GP1) for 10 seconds
+Hold Button 2 (BUTTON_PUMP on GP7) for 10 seconds
 
 ### 19. Documentation Files Reference
 

@@ -113,11 +113,8 @@ void checkWiFiRuntimeFailures() {
 
   lastWiFiRuntimeCheck = now;
 
-  // Check for provisioning hang
-  if (isProvisioningHung()) {
-    handleWiFiRuntimeFailure("Provisioning timeout - no response for 5 minutes");
-    return; // Return after handling failure
-  }
+  // Waiting to be provisioned is not a failure: the controller runs fine offline
+  // and setup stays available, so there is no timeout or reboot for it.
 
   // Check for credential validation timeout
   StateManager& stateMgr = StateManager::getInstance();

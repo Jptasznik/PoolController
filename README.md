@@ -52,7 +52,7 @@ PoolController/
 - 20x4 I2C LCD display (address 0x27 or 0x3F)
 - 2-channel relay module for pump
 - 1-channel relay or SSR for heater
-- 5 momentary push buttons
+- 4 momentary push buttons
 - 82Ω burden resistor, 2x 10kΩ bias divider and 10µF capacitor for SCT-013
 
 **Optional Components (for hardware relay interlock):**
@@ -64,9 +64,9 @@ PoolController/
 **Pin Connections:**
 ```
 Temperature Sensors:
-- GPIO 35 (Pin 6):  Inlet temperature (DS18B20)
+- GPIO 27 (Pin 11): Inlet temperature (DS18B20)
 - GPIO 32 (Pin 7):  Heater outlet temperature (DS18B20)
-- GPIO 33 (Pin 8):  Ambient/outdoor temperature (DS18B20)
+- GPIO 16 (Pin 27): Ambient/outdoor temperature (DS18B20)
 
 I2C Bus (shared) - **Use Blue wire for SDA, Yellow wire for SCL:**
 - GPIO 21 (Pin 33): SDA / **Blue** (LCD + MCP23008 + ADS1115)
@@ -159,12 +159,13 @@ char auth[] = "YOUR_ACTUAL_BLYNK_TOKEN_HERE";
 
 ## Button Functions
 
-**Button 1 (GP0):** Toggle heater enable/disable  
-**Button 2 (GP1):** Cycle pump (OFF → LOW → HIGH → OFF)  
+**Button 1 (GP6, White):** Toggle heater enable/disable  
+- **Hold 3 seconds:** Turn the heater on and override quiet hours (see Operating hours below)  
+**Button 2 (GP7, Black):** Cycle pump (OFF → LOW → HIGH → OFF)  
 - **Hold 10 seconds:** Emergency shutdown (both off)  
-**Button 3 (GP2):** Increase target temperature (+1°F)  
-**Button 4 (GP3):** Decrease target temperature (-1°F)  
-**Button 5 (GP4):** Hold 5 seconds for factory reset
+**Button 3 (GP5, Blue):** Decrease target temperature (-1°F)  
+**Button 4 (GP4, Red):** Increase target temperature (+1°F)  
+**Factory reset:** no button fitted - hold MCP23008 GP0 (Pin 10) to GND for 5 seconds
 
 ## Safety Features
 
@@ -180,24 +181,38 @@ char auth[] = "YOUR_ACTUAL_BLYNK_TOKEN_HERE";
    - Ends when 15 minutes elapsed OR temperatures equalize (within 2°F)
 
 3. **Temperature sensor validation**
-   - Heater disabled if sensor disconnected
+   - Heater cuts off on the first bad reading from the inlet or heater sensor
+   - After 3 bad inlet readings (~15s) failsafe starts: pump forced to LOW, heater disabled
+   - Failsafe clears after 6 good readings in a row (~30s); re-enable the heater yourself
    - Automatic detection and error reporting
 
-4. **Operating hours enforcement**
+4. **Heater short-cycle protection**
+   - Heats to the target, then waits until the water is 1°F below it before restarting
+   - Stays off at least 5 minutes between runs, including after you toggle it by hand
+   - Never delays turning the heater OFF
+
+5. **Operating hours enforcement**
    - Heater only runs within configured time window
    - Default: 6 AM - 10 PM
+   - Hold the heater button 3 seconds to override, including when there is no WiFi to set the clock
+   - The override ends when the heater is switched off, when operating hours next begin, or on a restart
+   - It skips only the hours check; every other safety limit still applies
 
-5. **Temperature limits**
+6. **Overheat shutoff**
+   - If the heater sensor passes 110°F, the heater locks out and the pump runs on LOW
+   - Never clears on its own: find the cause, restart the controller, then re-enable the heater
+
+7. **Temperature limits**
    - Target range: 60-104°F
    - Automatic bounds checking
 
-6. **Pump current monitoring** (SCT-013 100A/50mA + ADS1115)
+8. **Pump current monitoring** (SCT-013 100A/50mA + ADS1115)
    - Real-time monitoring of pump current draw
    - Automatic detection of pump failure (should be running but no current)
    - Overcurrent detection and alerting
    - Current readings displayed on LCD and Blynk dashboard
 
-7. **Optional hardware relay interlock** (see `RELAY_INTERLOCK_LOGIC.md`)
+9. **Optional hardware relay interlock** (see `RELAY_INTERLOCK_LOGIC.md`)
    - Add SN74LS08N and SN74LS04N logic gates for physical mutual exclusion
    - Ensures only one pump relay can be active at a time
    - Hardware-enforced safety independent of software
@@ -247,15 +262,32 @@ Configure these in your Blynk template:
 
 ```
 Line 1: Inlet: 78.5F   Tgt:80F
-Line 2: Heater:79.2F
+Line 2: Heater: 79.2F Air 72
 Line 3: Pump: LOW
-Line 4: Heater: ON      CLOUD
+Line 4: Heat:ON        CLOUD
 ```
 
 Status indicators:
 - Pump: OFF / LOW / HIGH / COOLDOWN
-- Heater: OFF / ENABLED / ON
+- Heat: ON, OFF, or why it is not heating (table below)
 - Connection: WiFi / CLOUD (Blynk)
+
+| Line 4 shows | Meaning |
+|---|---|
+| `ON` | Heating |
+| `ON (OVR)` | Heating, with quiet hours overridden |
+| `OFF` | Switched off |
+| `COOL DOWN` | Switched off, pump still running to cool the heater |
+| `QUIET` | Enabled, but outside operating hours |
+| `NO CLOCK` | Enabled, but no WiFi yet to set the time, so hours can't be checked |
+| `AT TEMP` | Enabled, water is at the target (heats again more than 1°F below it) |
+| `WAIT 4:32` | Enabled, minimum off time left before restarting |
+| `NO SENSOR` | Enabled, but the inlet sensor isn't reading |
+| `HTR PROBE` | Enabled, but the heater sensor isn't reading, so overheating couldn't be detected |
+| `BAD TEMP` | Enabled, but the inlet reading is outside the safe range |
+| `TOO COLD` / `TOO HOT` | Enabled, but water is outside the min/max heater temperature settings |
+| `MAX HOURS` | Enabled, but the daily runtime limit is reached |
+| `FAILSAFE` / `OVERHEAT` / `E-STOP` | Locked out for safety, see the log |
 
 ## Supporting ESP32-S3 Boards
 
@@ -302,8 +334,8 @@ ESP32 Dev Module** (WROOM) or **ESP32S3 Dev Module** (S3) to match.
 | `I2C_SCL` | GPIO 22 | **GPIO 14** | GPIO 22 doesn't exist on ESP32-S3 |
 | `PUMP_ENABLE_PIN` | GPIO 26 | **GPIO 4** | Reserved for Octal PSRAM/flash on S3 |
 | `TEMP_HEATER_PIN` | GPIO 32 | **GPIO 5** | Reserved for Octal PSRAM/flash on S3 |
-| `TEMP_AMBIENT_PIN` | GPIO 33 | **GPIO 6** | Reserved for Octal PSRAM/flash on S3 |
-| `TEMP_INLET_PIN` | GPIO 35 | **GPIO 7** | Reserved for Octal PSRAM/flash on S3 |
+| `TEMP_AMBIENT_PIN` | GPIO 16 | **GPIO 6** | Next to the other sensor pins on S3 |
+| `TEMP_INLET_PIN` | GPIO 27 | **GPIO 7** | Reserved for Octal PSRAM/flash on S3 |
 | `I2C_SDA` | GPIO 21 | GPIO 21 (unchanged) | Valid and free on both boards |
 | `PUMP_SPEED_PIN` | GPIO 13 | GPIO 13 (unchanged) | Valid and free on both boards |
 | `HEATER_PIN` | GPIO 12 | GPIO 12 (unchanged) | Valid and free on both boards |
@@ -387,7 +419,7 @@ Check:
 
 ### WiFi Won't Connect
 
-1. Factory reset: Hold button 5 for 5 seconds
+1. Factory reset: Hold MCP23008 GP0 to GND for 5 seconds
 2. Re-provision using ESP BLE Prov app
 3. Check WiFi credentials
 4. Ensure 2.4GHz network (ESP32 doesn't support 5GHz)
@@ -434,7 +466,7 @@ Set baud rate to **115200** to view structured logging output:
 [1234] [INF] [MAIN] ESP32 Pool Controller
 [1456] [INF] [SETTINGS] Loading settings from flash...
 [2345] [INF] [TEMP] Initializing temperature sensors...
-[5678] [DBG] [TEMP] Inlet: 72.5°F  Heater: 75.2°F
+[5678] [INF] [TEMP] Inlet: 72.5°F  Heater: 75.2°F  Ambient: 68.1°F
 [8901] [INF] [STATE] Target temperature: 78.0°F
 [9012] [WRN] [HEATER] SAFETY: Starting pump (LOW) because heater is ON
 ```

@@ -13,11 +13,11 @@
    (ADC2_4) IO34 ──▪│ IO34           RX0 │▪── GPIO 3 (RX)
    (ADC2_5) IO35 ──▪│ IO35           IO21│▪── GPIO 21 ✓ I2C SDA
   (ADC2_6) IO32* ──▪│ IO32           GND │▪── GND
-  (ADC2_7) IO33* ──▪│ IO33     ✓    IO19│▪── GPIO 19 (VSPI MISO)
+  (ADC2_7) IO33* ──▪│ IO33          IO19│▪── GPIO 19 (VSPI MISO)
   (ADC2_8) IO25* ──▪│ IO25     ✓    IO18│▪── GPIO 18 (VSPI SCK)
   (ADC2_9) IO26* ──▪│ IO26     ✓    IO5 │▪── GPIO 5 (VSPI SS)
  (ADC2_10) IO27* ──▪│ IO27     ✓    IO17│▪── GPIO 17 (TX2)
-  (ADC1_4) IO14  ──▪│ IO14           IO16│▪── GPIO 16 (RX2)
+  (ADC1_4) IO14  ──▪│ IO14           IO16│▪── GPIO 16 ✓ Ambient Temp
   (ADC1_5) IO12  ──▪│ IO12     ⚠    IO4 │▪── GPIO 4 (ADC2_0)
              GND ──▪│ GND            IO0 │▪── GPIO 0 ⚠ (BOOT)
   (ADC1_6) IO13* ──▪│ IO13     ✓    IO2 │▪── GPIO 2 ⚠ (LED)
@@ -50,7 +50,7 @@ Legend:
 | 15 | **GPIO 13** | **PUMP SPEED RELAY** ✓ | I/O + ADC2_4 | Safe to use. Touch capable (T4). ADC2 disabled when WiFi active. |
 | 12 | **GPIO 14** | Available | I/O + ADC2_6 | Safe to use. Touch capable (T6). ADC2 disabled when WiFi active. |
 | 23 | **GPIO 15** | Available | I/O + ADC2_3 | Safe to use. Touch capable (T3). ADC2 disabled when WiFi active. |
-| 27 | **GPIO 16** | Available | I/O | Safe to use. UART2 RX. Can be used as GPIO. |
+| 27 | **GPIO 16** | **AMBIENT TEMP SENSOR** ✓ | I/O | Safe to use. UART2 RX. Can be used as GPIO. |
 | 28 | **GPIO 17** | Available | I/O | Safe to use. UART2 TX. Can be used as GPIO. |
 | 30 | **GPIO 18** | Available | I/O | Safe to use. VSPI SCK. Can be used as GPIO. |
 | 31 | **GPIO 19** | Available | I/O | Safe to use. VSPI MISO. Can be used as GPIO. |
@@ -59,16 +59,16 @@ Legend:
 | 37 | **GPIO 23** | Available | I/O | Safe to use. VSPI MOSI. Can be used as GPIO. |
 | 9 | **GPIO 25** | Available | I/O + ADC2_8 + DAC1 | Safe to use. ADC2 disabled when WiFi active. Has DAC output. |
 | 10 | **GPIO 26** | **PUMP ENABLE RELAY** ✓ | I/O + ADC2_9 + DAC2 | Safe to use. ADC2 disabled when WiFi active. Has DAC output. |
-| 11 | **GPIO 27** | Available | I/O + ADC2_7 | Safe to use. Touch capable (T7). ADC2 disabled when WiFi active. |
+| 11 | **GPIO 27** | **INLET TEMP SENSOR** ✓ | I/O + ADC2_7 | Safe to use. Touch capable (T7). ADC2 disabled when WiFi active. |
 | 7 | **GPIO 32** | **HEATER TEMP SENSOR** ✓ | I/O + ADC1_4 | Safe to use. ADC1 works with WiFi. Touch capable (T9). |
-| 8 | **GPIO 33** | **AMBIENT TEMP SENSOR** ✓ | I/O + ADC1_5 | Safe to use. ADC1 works with WiFi. Touch capable (T8). |
+| 8 | **GPIO 33** | Available | I/O + ADC1_5 | Safe to use. ADC1 works with WiFi. Touch capable (T8). |
 
 ### Input-Only Pins
 
 | Physical Pin | GPIO | This Project | Type | Notes & Restrictions |
 |--------------|------|-------------|------|---------------------|
 | 5 | **GPIO 34** | Available | Input Only + ADC1_6 | ⚠️ **INPUT ONLY** - No internal pull-up/down. ADC1 works with WiFi. |
-| 6 | **GPIO 35** | **INLET TEMP SENSOR** ✓ | Input Only + ADC1_7 | ⚠️ **INPUT ONLY** - No internal pull-up/down. ADC1 works with WiFi. |
+| 6 | **GPIO 35** | Available | Input Only + ADC1_7 | ⚠️ **INPUT ONLY** - No internal pull-up/down. ADC1 works with WiFi. |
 | 3 | **GPIO 36 (SVP)** | Available | Input Only + ADC1_0 | ⚠️ **INPUT ONLY** - No internal pull-up/down. ADC1 works with WiFi. |
 | 4 | **GPIO 39 (SVN)** | Available | Input Only + ADC1_3 | ⚠️ **INPUT ONLY** - No internal pull-up/down. ADC1 works with WiFi. |
 
@@ -104,21 +104,21 @@ Legend:
 | 36 | 22 | I2C SCL / Yellow | LCD + MCP23008 + ADS1115 (shared bus) |
 | 10 | 26 | Pump enable relay | 2-channel relay module |
 | 7 | 32 | Heater temperature | DS18B20 sensor #2 |
-| 8 | 33 | Ambient temperature | DS18B20 sensor #3 |
-| 6 | 35 | Inlet temperature | DS18B20 sensor #1 |
+| 27 | 16 | Ambient temperature | DS18B20 sensor #3 |
+| 11 | 27 | Inlet temperature | DS18B20 sensor #1 |
 
 **I2C Devices (on bus) - Blue wire = SDA (GPIO 21), Yellow wire = SCL (GPIO 22):**
 - LCD Display (address 0x27)
-- MCP23008 (address 0x20) - handles 5 buttons
+- MCP23008 (address 0x20) - handles 4 buttons
 
 ### Available for Expansion (18+ pins)
 
 **Recommended for general use:**
-- GPIO 4, 5, 14, 15, 16, 17, 18, 19, 23, 25, 27
-- **Best choices:** GPIO 16, 17, 18, 19, 23 (no special restrictions)
+- GPIO 4, 5, 14, 15, 17, 18, 19, 23, 25, 33
+- **Best choices:** GPIO 17, 18, 19, 23 (no special restrictions)
 
 **Input-only (sensors/switches):**
-- GPIO 34, 36, 39
+- GPIO 34, 35, 36, 39 (not usable for DS18B20/1-Wire)
 - **Note:** Require external pull-ups if needed
 
 **Usable but with caution:**
@@ -132,9 +132,9 @@ Legend:
 - GPIO 36 (SVP) - ADC1_0
 - GPIO 39 (SVN) - ADC1_3
 - GPIO 34 - ADC1_6
-- GPIO 35 - ADC1_7 ✓ Used (inlet temp)
+- GPIO 35 - ADC1_7
 - GPIO 32 - ADC1_4 ✓ Used (heater temp)
-- GPIO 33 - ADC1_5 ✓ Used (ambient temp)
+- GPIO 33 - ADC1_5
 
 ### ADC2 (Disabled when WiFi active) ⚠️
 - GPIO 4 - ADC2_0
@@ -144,7 +144,7 @@ Legend:
 - GPIO 13 - ADC2_4 ✓ Used (pump speed)
 - GPIO 12 - ADC2_5 ✓ Used (heater)
 - GPIO 14 - ADC2_6
-- GPIO 27 - ADC2_7
+- GPIO 27 - ADC2_7 ✓ Used (inlet temp, digital)
 - GPIO 25 - ADC2_8
 - GPIO 26 - ADC2_9 ✓ Used (pump enable)
 
@@ -159,8 +159,8 @@ These pins have capacitive touch sensing capability:
 - T4 = GPIO 13 ✓ Used (pump speed relay)
 - T5 = GPIO 12 ✓ Used (heater relay)
 - T6 = GPIO 14
-- T7 = GPIO 27 ✓ Used (pump enable relay)
-- T8 = GPIO 33 ✓ Used (ambient temp)
+- T7 = GPIO 27 ✓ Used (inlet temp)
+- T8 = GPIO 33
 - T9 = GPIO 32
 
 ## DAC (Digital-to-Analog Converter)
@@ -194,9 +194,9 @@ Can output analog voltage (0-3.3V). Still works as digital GPIO.
 ### UART1 (Not broken out on most boards)
 - Internal flash communication
 
-### UART2 (Available)
+### UART2 (RX pin in use)
 - **TX:** GPIO 17
-- **RX:** GPIO 16
+- **RX:** GPIO 16 ✓ Used (ambient temp)
 
 ## I2C Interface
 
@@ -224,7 +224,7 @@ These pins determine boot mode. Be careful with them:
 
 ### For Digital Outputs (Relays, LEDs)
 **Best choices:**
-- GPIO 16, 17, 18, 19, 23 (no restrictions)
+- GPIO 17, 18, 19, 23 (no restrictions)
 - GPIO 5, 14, 15 (safe, minor restrictions)
 - GPIO 4, 25, 26, 27, 32, 33 (safe with WiFi)
 
@@ -236,7 +236,7 @@ These pins determine boot mode. Be careful with them:
 
 ### For Digital Inputs (Buttons, Sensors)
 **Best choices:**
-- GPIO 16, 17, 18, 19, 23 (no restrictions)
+- GPIO 17, 18, 19, 23 (no restrictions)
 - GPIO 34, 35, 36, 39 (input-only, need external pull-ups)
 - GPIO 4, 5, 14, 15, 25, 26, 27, 32, 33
 
@@ -257,8 +257,8 @@ These pins determine boot mode. Be careful with them:
 
 ### For Additional Temperature Sensors
 **Good choices:**
-- GPIO 4, 5, 14, 15, 16, 17, 18, 19, 23, 32
-- **Best:** GPIO 4, 32 (ADC1 capable for future analog sensors)
+- GPIO 4, 5, 14, 15, 17, 18, 19, 23
+- **Best:** GPIO 4, 17
 
 ## Expansion Ideas with Available Pins
 
@@ -268,19 +268,19 @@ These pins determine boot mode. Be careful with them:
    - Use GPIO 32 or 35 (ADC1 for analog, works with WiFi)
 
 2. **Flow Meter** (digital pulse)
-   - Use GPIO 16 or 17 (no restrictions)
+   - Use GPIO 17 (no restrictions)
 
 3. **pH Sensor** (analog)
    - Use GPIO 32, 34, 35, or 36 (ADC1)
 
 4. **Additional Relay** (filter, lights, etc.)
-   - Use GPIO 4, 5, 14, 15, 16, 17, 18, 19, or 23
+   - Use GPIO 4, 5, 14, 15, 17, 18, 19, or 23
 
 5. **Status LEDs**
-   - Use GPIO 4, 5, 16, 17, 18, 19, 23
+   - Use GPIO 4, 5, 17, 18, 19, 23
 
 6. **External Buttons** (alternative to MCP23008)
-   - Use GPIO 4, 5, 16, 17, 18, 19, 23 with external pull-ups
+   - Use GPIO 4, 5, 17, 18, 19, 23 with external pull-ups
 
 7. **ORP Sensor** (analog)
    - Use GPIO 34, 35, 36, or 39 (ADC1)
@@ -319,7 +319,7 @@ These pins determine boot mode. Be careful with them:
 ## Recommendations for This Project
 
 ### Good expansion pins (in order of preference):
-1. **GPIO 16, 17** - UART2, safe, no restrictions
+1. **GPIO 17** - UART2 TX, safe, no restrictions
 2. **GPIO 18, 19, 23** - VSPI, safe, no restrictions  
 3. **GPIO 4, 5** - Safe, good options
 4. **GPIO 32** - ADC1, safe with WiFi

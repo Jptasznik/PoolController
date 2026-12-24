@@ -29,19 +29,19 @@ Common Ground
 **Each sensor requires:**
 - 4.7kΩ pull-up resistor between DATA and VCC
 
-### Inlet Temperature Sensor (GPIO 35 - Pin 6)
+### Inlet Temperature Sensor (GPIO 27 - Pin 11 - Gray wire)
 ```
 DS18B20 Sensor #1:
   Red (VCC)    ──────────── ESP32 3.3V (Pin 1)
   Black (GND)  ──────────── ESP32 GND (Pin 14)
-  Yellow (DATA)─────┬────── ESP32 GPIO 35 (Pin 6)
+  Yellow (DATA)─────┬────── ESP32 GPIO 27 (Pin 11)
                     │
                   [4.7kΩ resistor]
                     │
                     └────── ESP32 3.3V (Pin 1)
 ```
 
-### Heater Outlet Temperature Sensor (GPIO 32 - Pin 7)
+### Heater Outlet Temperature Sensor (GPIO 32 - Pin 7 - Purple wire)
 ```
 DS18B20 Sensor #2:
   Red (VCC)    ──────────── ESP32 3.3V (Pin 1)
@@ -53,12 +53,12 @@ DS18B20 Sensor #2:
                     └────── ESP32 3.3V (Pin 1)
 ```
 
-### Ambient/Outdoor Temperature Sensor (GPIO 33 - Pin 8)
+### Ambient/Outdoor Temperature Sensor (GPIO 16 - Pin 27 - Orange wire)
 ```
 DS18B20 Sensor #3:
   Red (VCC)    ──────────── ESP32 3.3V (Pin 1)
   Black (GND)  ──────────── ESP32 GND (Pin 14)
-  Yellow (DATA)─────┬────── ESP32 GPIO 33 (Pin 8)
+  Yellow (DATA)─────┬────── ESP32 GPIO 16 (Pin 27)
                     │
                   [4.7kΩ resistor]
                     │
@@ -66,6 +66,7 @@ DS18B20 Sensor #3:
 ```
 
 **Notes:**
+- Do not use GPIO 34, 35, 36 or 39 for a DS18B20: they are input-only and 1-Wire must drive the line
 - Waterproof probes recommended for pool use
 - Keep wire runs under 10 meters for reliability
 - Use shielded cable for long runs
@@ -142,14 +143,14 @@ MCP23008 Pinout:
   Pin 7  (NC)     ──── Not connected
   Pin 8  (INT)    ──── Not used (optional interrupt)
   Pin 9  (VSS)    ──── ESP32 GND
-  Pin 10 (GP0)    ──── Button 1 (heater)
-  Pin 11 (GP1)    ──── Button 2 (pump + emergency)
-  Pin 12 (GP2)    ──── Button 3 (temp up)
-  Pin 13 (GP3)    ──── Button 4 (temp down)
-  Pin 14 (GP4)    ──── Button 5 (factory reset)
-  Pin 15 (GP5)    ──── Reserved (not used)
-  Pin 16 (GP6)    ──── Reserved (not used)
-  Pin 17 (GP7)    ──── Reserved (not used)
+  Pin 10 (GP0)    ──── No button fitted (hold to GND 5s = factory reset)
+  Pin 11 (GP1)    ──── Reserved (not used)
+  Pin 12 (GP2)    ──── Reserved (not used)
+  Pin 13 (GP3)    ──── Reserved (not used)
+  Pin 14 (GP4)    ──── Button 4 (temp up) - Red wire
+  Pin 15 (GP5)    ──── Button 3 (temp down) - Blue wire
+  Pin 16 (GP6)    ──── Button 1 (heater) - White wire
+  Pin 17 (GP7)    ──── Button 2 (pump + emergency) - Black wire
   Pin 18 (VDD)    ──── 3.3V or 5V
 ```
 
@@ -281,15 +282,14 @@ connect the burden to GND - that pulls A0 to 0V and destroys the bias.)
 Button Wiring (example for Button 1):
   
   Button 1 (normally open)
-    Terminal 1 ──── MCP23008 GP0 (Pin 10)
+    Terminal 1 ──── MCP23008 GP6 (Pin 16)
     Terminal 2 ──── GND
 
-Repeat for all 5 buttons:
-  Button 1 ──── GP0 (Pin 10) + GND
-  Button 2 ──── GP1 (Pin 11) + GND
-  Button 3 ──── GP2 (Pin 12) + GND
-  Button 4 ──── GP3 (Pin 13) + GND
-  Button 5 ──── GP4 (Pin 14) + GND
+Repeat for all 4 buttons:
+  Button 1 (heater)    ──── GP6 (Pin 16, White) + GND
+  Button 2 (pump)      ──── GP7 (Pin 17, Black) + GND
+  Button 3 (temp down) ──── GP5 (Pin 15, Blue)  + GND
+  Button 4 (temp up)   ──── GP4 (Pin 14, Red)   + GND
 ```
 
 **Button Specifications:**
@@ -419,9 +419,9 @@ GPIO 12 (Pin 13)    Result
 │  GPIO 21 (Pin 33) ─┴─ I2C SDA/Blue (LCD + MCP23008 + ADS1115) │
 │  GPIO 22 (Pin 36) ─┴─ I2C SCL/Yellow (LCD + MCP23008 + ADS1115) │
 │                                                         │
-│  GPIO 35 (Pin 6)  ──── DS18B20 #1 DATA (inlet temp)     │
+│  GPIO 27 (Pin 11) ──── DS18B20 #1 DATA (inlet temp)     │
 │  GPIO 32 (Pin 7)  ──── DS18B20 #2 DATA (heater temp)    │
-│  GPIO 33 (Pin 8)  ──── DS18B20 #3 DATA (ambient temp)   │
+│  GPIO 16 (Pin 27) ──── DS18B20 #3 DATA (ambient temp)   │
 │                                                         │
 │  GPIO 26 (Pin 10) ──── Pump Enable Relay IN             │
 │  GPIO 13 (Pin 15) ──── Pump Speed Relay IN              │
@@ -435,7 +435,7 @@ GPIO 12 (Pin 13)    Result
     │ 0x27   │          │   0x20   │       │ (Outputs)│
     └────────┘          └──────────┘       └──────────┘
                               │
-                         (5 Buttons)
+                         (4 Buttons)
 ```
 
 ## Wiring Best Practices
@@ -637,10 +637,10 @@ When in doubt, consult a qualified professional.
 - [ ] I2C: GPIO 21 (Blue) = SDA, GPIO 22 (Yellow) = SCL
 - [ ] LCD at address 0x27, powered, on I2C bus (Blue and Yellow wires)
 - [ ] MCP23008 at address 0x20, A0/A1/A2 = GND
-- [ ] DS18B20 inlet on GPIO 35 with 4.7kΩ pull-up
+- [ ] DS18B20 inlet on GPIO 27 with 4.7kΩ pull-up
 - [ ] DS18B20 heater on GPIO 32 with 4.7kΩ pull-up
-- [ ] DS18B20 ambient on GPIO 33 with 4.7kΩ pull-up
-- [ ] 5 buttons connected from GP0-GP4 to GND
+- [ ] DS18B20 ambient on GPIO 16 with 4.7kΩ pull-up
+- [ ] 4 buttons connected from GP4-GP7 to GND
 - [ ] GPIO 26 to pump enable relay
 - [ ] GPIO 13 to pump speed relay
 - [ ] GPIO 12 to heater relay

@@ -4,23 +4,40 @@
 
 | Button | Function | Special Action |
 |--------|----------|----------------|
-| **1** (GP0) | Toggle heater ON/OFF | - |
-| **2** (GP1) | Cycle pump: OFF → LOW → HIGH → OFF | Hold 10s = Emergency Shutdown |
-| **3** (GP2) | Increase target temp (+1°F) | - |
-| **4** (GP3) | Decrease target temp (-1°F) | - |
-| **5** (GP4) | (unused for short press) | Hold 5s = Factory Reset |
+| **1** (GP6, White) | Toggle heater ON/OFF | Hold 3s = Heater ON, override quiet hours |
+| **2** (GP7, Black) | Cycle pump: OFF → LOW → HIGH → OFF | Hold 10s = Emergency Shutdown |
+| **3** (GP5, Blue) | Decrease target temp (-1°F) | - |
+| **4** (GP4, Red) | Increase target temp (+1°F) | - |
+| GP0 (no button fitted) | - | Hold to GND 5s = Factory Reset |
 
 ## LCD Display (20x4)
 
 ```
 Line 1: Inlet: 78.5F   Tgt:80F
-Line 2: Heater:79.2F
+Line 2: Heater: 79.2F Air 72
 Line 3: Pump: LOW   5.2A
-Line 4: Heater: ON      CLOUD
+Line 4: Heat:ON        CLOUD
 ```
 
 **Pump States:** OFF, LOW, HIGH, COOLDOWN
-**Heater States:** OFF, ENABLED, ON
+**Heater States:**
+
+| Line 4 shows | Meaning |
+|---|---|
+| `ON` | Heating |
+| `ON (OVR)` | Heating, with quiet hours overridden |
+| `OFF` | Switched off |
+| `COOL DOWN` | Switched off, pump still running to cool the heater |
+| `QUIET` | Enabled, but outside operating hours |
+| `NO CLOCK` | Enabled, but no WiFi yet to set the time, so hours can't be checked |
+| `AT TEMP` | Enabled, water is at the target (heats again more than 1°F below it) |
+| `WAIT 4:32` | Enabled, minimum off time left before restarting |
+| `NO SENSOR` | Enabled, but the inlet sensor isn't reading |
+| `HTR PROBE` | Enabled, but the heater sensor isn't reading, so overheating couldn't be detected |
+| `BAD TEMP` | Enabled, but the inlet reading is outside the safe range |
+| `TOO COLD` / `TOO HOT` | Enabled, but water is outside the min/max heater temperature settings |
+| `MAX HOURS` | Enabled, but the daily runtime limit is reached |
+| `FAILSAFE` / `OVERHEAT` / `E-STOP` | Locked out for safety, see the log |
 **Connection:** WiFi, CLOUD (Blynk connected)
 **Current Display:** Shows pump current in amps (if sensor connected)
 
@@ -57,7 +74,8 @@ Line 4: Heater: ON      CLOUD
 - Ends after 15 min OR when temps equalize (±2°F)
 
 ✓ **Temperature sensor validation**
-- Heater disabled if sensor disconnected
+- Heater disabled if the inlet or heater sensor is disconnected
+- Overheat lockout if the heater sensor passes 110°F; restart the controller to clear it
 - Auto-detection and alerts
 
 ✓ **Pump current monitoring** (if ADS1115 + SCT-013 installed)
@@ -68,6 +86,7 @@ Line 4: Heater: ON      CLOUD
 
 ✓ **Operating hours enforcement**
 - Heater only runs within set hours (default 6 AM - 10 PM)
+- Hold heater button 3s to override; ends when switched off, when hours begin, or on restart
 
 ✓ **Temperature limits**
 - Target range: 60-104°F
@@ -124,7 +143,7 @@ Line 4: Heater: ON      CLOUD
 
 ### Factory Reset
 
-**Trigger:** Hold reset button (Button 5) for 5 seconds
+**Trigger:** Hold MCP23008 GP0 to GND for 5 seconds (no button fitted)
 
 **Actions:**
 - Clears WiFi credentials
@@ -141,9 +160,9 @@ Line 4: Heater: ON      CLOUD
 ## Pin Connections
 
 **Temperature Sensors (DS18B20):**
-- Pin 6  / GPIO 35 = Inlet temperature
+- Pin 11 / GPIO 27 = Inlet temperature
 - Pin 7  / GPIO 32 = Heater outlet temperature
-- Pin 8  / GPIO 33 = Ambient/outdoor temperature
+- Pin 27 / GPIO 16 = Ambient/outdoor temperature
 - Each needs 4.7kΩ pull-up resistor (data to VCC)
 
 **I2C Bus (shared) - Blue/Yellow wires:**

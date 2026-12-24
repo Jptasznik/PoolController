@@ -15,6 +15,7 @@ void scanButtons();
 
 // Handle individual button actions
 void handleHeaterButton();
+void handleHeaterHold();  // Heater on, overriding quiet hours
 void handlePumpButton();
 void handleTempUpButton();
 void handleTempDownButton();

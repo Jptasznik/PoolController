@@ -9,18 +9,18 @@
 // - ESP32-S3 does not have GPIO22-25 (present on the original ESP32)
 // - ESP32-S3 N16R8 modules use Octal SPI PSRAM, which reserves GPIO26-37
 //   internally for the flash/PSRAM interface (unusable as GPIO)
-//#define BOARD_ESP32_WROOM      1   // Original ESP32-WROOM-32 38-pin dev board
+#define BOARD_ESP32_WROOM      1   // Original ESP32-WROOM-32 38-pin dev board
 #define BOARD_ESP32S3_N16R8    2   // ESP32-S3 N16R8 (16MB flash, 8MB Octal PSRAM)
 
-// #define TARGET_BOARD BOARD_ESP32_WROOM
-#define TARGET_BOARD BOARD_ESP32S3_N16R8
+#define TARGET_BOARD BOARD_ESP32_WROOM
+// #define TARGET_BOARD BOARD_ESP32S3_N16R8
 
 // ============================================
 // FIRMWARE VERSION (MUST BE FIRST - REQUIRED BY SINRICPRO)
 // ============================================
 // Format: "major.minor.patch" (semantic versioning)
 // Increment this when creating new firmware for OTA updates
-#define FIRMWARE_VERSION "1.0.0"
+#define FIRMWARE_VERSION "1.0.2"
 
 
 // ============================================
@@ -51,7 +51,7 @@
 // Comment out any component to disable it for independent testing
 // Allows testing each hardware component separately
 // All components enabled by default - comment out to disable specific hardware
-#define ENABLE_TEMPERATURE_SENSORS 0    // DS18B20 temperature sensors
+#define ENABLE_TEMPERATURE_SENSORS 1    // DS18B20 temperature sensors
 #define ENABLE_CURRENT_MONITOR 0        // ADS1115 current sensor
 #define ENABLE_LCD 1                    // I2C LCD display
 #define ENABLE_BUTTONS 1                // MCP23008 button interface
@@ -77,9 +77,10 @@
 #if TARGET_BOARD == BOARD_ESP32_WROOM
 
 // Temperature Sensors (1-Wire)
-#define TEMP_INLET_PIN 35
-#define TEMP_HEATER_PIN 32
-#define TEMP_AMBIENT_PIN 33    // 3rd sensor - ambient/outdoor temperature
+// Inlet must NOT go on GPIO 34-39: those are input-only, and 1-Wire has to drive the line.
+#define TEMP_INLET_PIN 27      // Gray wire
+#define TEMP_HEATER_PIN 32     // Purple wire
+#define TEMP_AMBIENT_PIN 16    // Orange wire - 3rd sensor, ambient/outdoor
 
 // I2C Bus (shared by LCD and MCP23008)
 #define I2C_SDA 21
@@ -93,10 +94,10 @@
 #elif TARGET_BOARD == BOARD_ESP32S3_N16R8
 
 // Temperature Sensors (1-Wire)
-// Original pins (35/32/33) are reserved for Octal PSRAM/flash on this module
-#define TEMP_INLET_PIN 7        // was 35
+// GPIO 26-37 (includes WROOM pins 27 and 32) are reserved for Octal PSRAM/flash on this module
+#define TEMP_INLET_PIN 7        // 27 on WROOM
 #define TEMP_HEATER_PIN 5       // was 32
-#define TEMP_AMBIENT_PIN 6      // was 33 - 3rd sensor - ambient/outdoor temperature
+#define TEMP_AMBIENT_PIN 6      // 16 on WROOM - 3rd sensor - ambient/outdoor temperature
 
 // I2C Bus (shared by LCD and MCP23008)
 #define I2C_SDA 21               // unchanged - valid & free on ESP32-S3
@@ -128,14 +129,13 @@
 // ============================================
 // MCP23008 BUTTON PIN ASSIGNMENTS
 // ============================================
-// TEMP DIAGNOSTIC SWAP: Heater/Pump <-> TempUp/TempDown remapped to isolate
-// whether GP0/GP1 not responding is a wiring/pin fault or a switch fault.
-// Revert to the original GP0/1/2/3 mapping once diagnosis is complete.
-#define BUTTON_HEATER 2        // GP2 (was GP0)
-#define BUTTON_PUMP 3          // GP3 (was GP1)
-#define BUTTON_TEMP_UP 0       // GP0 (was GP2)
-#define BUTTON_TEMP_DOWN 1     // GP1 (was GP3)
-#define BUTTON_RESET 4         // GP4
+// Matches the wiring on the board (4 buttons on GP4-GP7; GP1-GP3 unused).
+#define BUTTON_TEMP_UP 4       // GP4 - Red wire
+#define BUTTON_TEMP_DOWN 5     // GP5 - Blue wire
+#define BUTTON_HEATER 6        // GP6 - White wire (hold 3s = override quiet hours)
+#define BUTTON_PUMP 7          // GP7 - Black wire (hold 10s = emergency shutdown)
+#define BUTTON_RESET 0         // GP0 - no button fitted; hold GP0 to GND 5s for factory reset
+#define MCP23008_PIN_COUNT 8   // GP0-GP7, all scanned
 
 // ============================================
 // TIMING CONSTANTS (milliseconds)
@@ -145,13 +145,14 @@
 #define LCD_UPDATE_INTERVAL 1000      // 1 second
 #define BLYNK_UPDATE_INTERVAL 2000    // 2 seconds
 #define SINRIC_TEMP_UPDATE_INTERVAL 30000  // 30 seconds
-#define CONTROL_CYCLE_INTERVAL 60000  // 60 seconds
-#define BUTTON_SCAN_INTERVAL 50       // 50ms
+#define CONTROL_CYCLE_INTERVAL 1000   // 1 second - relays are only driven here, so this is the button-to-relay delay
+#define BUTTON_SCAN_INTERVAL 20       // 20ms - must be well under BUTTON_DEBOUNCE_TIME or quick taps are missed
 #define BUTTON_DEBOUNCE_TIME 50       // 50ms
 #define BUTTON_HOLD_CHECK_INTERVAL 100  // 100ms
 
 #define EMERGENCY_SHUTDOWN_HOLD_TIME 10000  // 10 seconds
 #define FACTORY_RESET_HOLD_TIME 5000        // 5 seconds
+#define QUIET_OVERRIDE_HOLD_TIME 3000       // 3 seconds - must be above BUTTON_SHORT_PRESS_TIME
 #define COOLDOWN_DURATION 900000            // 15 minutes
 #define COOLDOWN_SANITY_CHECK 3600000       // 1 hour - max cooldown before overflow check
 #define BUTTON_SHORT_PRESS_TIME 1000        // 1 second - max duration for short press
@@ -170,6 +171,16 @@
 #define INVALID_TEMP_LOW 32.0
 #define INVALID_TEMP_HIGH 104.0
 #define MAX_HEATER_TEMP 110.0  // °F - emergency overheat cutoff
+#define HEATER_SENSOR_MAX_TEMP 257.0  // °F - DS18B20 limit. Must stay above MAX_HEATER_TEMP, or overheating looks like a bad sensor
+#define DS18B20_POWER_ON_TEMP_C 85.0  // °C - what the sensor reports before it has measured anything
+
+// Heater short-cycle protection
+#define HEATER_HYSTERESIS 1.0         // °F below target before the heater turns back on
+#define HEATER_MIN_OFF_TIME 300000    // 5 minutes off before the heater may restart
+
+// Sensor failsafe (counted in TEMP_READ_INTERVAL steps, 5s each)
+#define SENSOR_FAILURE_READS 3    // Bad inlet readings before failsafe (~15s; heater cuts off on the first)
+#define SENSOR_RECOVERY_READS 6   // Good readings in a row before failsafe clears (~30s)
 
 // ============================================
 // CURRENT SENSOR CONFIGURATION (SCT-013-000, 100A/50mA + ADS1115)
@@ -232,7 +243,6 @@
 #define WIFI_CRED_VALIDATION_TIMEOUT 60000  // 60 seconds (1 minute) - timeout for credential validation
 
 // WiFi Runtime Failure Detection
-#define WIFI_PROVISIONING_TIMEOUT 300000      // 5 minutes - max time for provisioning
 #define WIFI_DISCONNECT_WINDOW 600000         // 10 minutes - time window for disconnect tracking
 #define WIFI_MAX_DISCONNECTS 10               // Max disconnects in time window before reset
 #define WIFI_RUNTIME_CHECK_INTERVAL 10000     // 10 seconds - how often to check runtime failures
@@ -243,6 +253,7 @@
 // ============================================
 #define NTP_SERVER1 "pool.ntp.org"
 #define NTP_SERVER2 "time.nist.gov"
+#define CLOCK_VALID_AFTER 1704067200  // 2024-01-01 UTC. Earlier means NTP has not set the clock
 #define GMT_OFFSET_SEC -18000      // EST: -5 hours
 #define DAYLIGHT_OFFSET_SEC 3600   // DST: +1 hour
 
