@@ -162,12 +162,14 @@ void scanButtons() {
     }
 
     // Emergency shutdown (pump button)
-    if (buttons[BUTTON_PUMP].pressed) {
+    if (buttons[BUTTON_PUMP].pressed && !buttons[BUTTON_PUMP].holdHandled) {
       unsigned long holdTime = now - buttons[BUTTON_PUMP].pressStartTime;
       if (holdTime >= EMERGENCY_SHUTDOWN_HOLD_TIME) {
         LOG_WARN("Emergency shutdown hold detected!");
+        // Mark it handled rather than clearing pressed: a button still held would count as
+        // a new press, and letting go would be a tap that cancels the shutdown
+        buttons[BUTTON_PUMP].holdHandled = true;
         triggerEmergencyShutdown();
-        buttons[BUTTON_PUMP].pressed = false;  // Prevent repeat
       }
     }
 
