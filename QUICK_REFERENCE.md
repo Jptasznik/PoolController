@@ -158,7 +158,7 @@ Line 4: Heat:ON        CLOUD
 **Temperature Sensors (DS18B20):**
 - Pin 11 / GPIO 27 = Inlet temperature
 - Pin 7  / GPIO 32 = Heater outlet temperature
-- Pin 8  / GPIO 33 = Ambient/outdoor temperature
+- Pin 27 / GPIO 16 = Ambient/outdoor temperature
 - Each needs 4.7kΩ pull-up resistor (data to VCC)
 
 **I2C Bus (shared) - Blue/Yellow wires:**

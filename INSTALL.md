@@ -94,7 +94,7 @@ Install these 7 libraries:
 Temperature Sensors (DS18B20):
 - Red wire → 3.3V (Pin 1)
 - Black wire → GND (Pin 14, 32, or 38)
-- Yellow wire → GPIO 27 (Pin 11 - inlet) or GPIO 32 (Pin 7 - heater) or GPIO 33 (Pin 8 - ambient)
+- Yellow wire → GPIO 27 (Pin 11 - inlet) or GPIO 32 (Pin 7 - heater) or GPIO 16 (Pin 27 - ambient)
 - 4.7kΩ resistor between yellow and red wire
 
 I2C Devices - **Use Blue wire for SDA, Yellow for SCL:**

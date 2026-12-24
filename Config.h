@@ -80,7 +80,7 @@
 // Inlet must NOT go on GPIO 34-39: those are input-only, and 1-Wire has to drive the line.
 #define TEMP_INLET_PIN 27      // Gray wire
 #define TEMP_HEATER_PIN 32     // Purple wire
-#define TEMP_AMBIENT_PIN 33    // Orange wire - 3rd sensor, ambient/outdoor
+#define TEMP_AMBIENT_PIN 16    // Orange wire - 3rd sensor, ambient/outdoor
 
 // I2C Bus (shared by LCD and MCP23008)
 #define I2C_SDA 21
@@ -94,10 +94,10 @@
 #elif TARGET_BOARD == BOARD_ESP32S3_N16R8
 
 // Temperature Sensors (1-Wire)
-// WROOM pins 32/33 are reserved for Octal PSRAM/flash on this module
+// GPIO 26-37 (includes WROOM pins 27 and 32) are reserved for Octal PSRAM/flash on this module
 #define TEMP_INLET_PIN 7        // 27 on WROOM
 #define TEMP_HEATER_PIN 5       // was 32
-#define TEMP_AMBIENT_PIN 6      // was 33 - 3rd sensor - ambient/outdoor temperature
+#define TEMP_AMBIENT_PIN 6      // 16 on WROOM - 3rd sensor - ambient/outdoor temperature
 
 // I2C Bus (shared by LCD and MCP23008)
 #define I2C_SDA 21               // unchanged - valid & free on ESP32-S3

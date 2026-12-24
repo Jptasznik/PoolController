@@ -66,7 +66,7 @@ PoolController/
 Temperature Sensors:
 - GPIO 27 (Pin 11): Inlet temperature (DS18B20)
 - GPIO 32 (Pin 7):  Heater outlet temperature (DS18B20)
-- GPIO 33 (Pin 8):  Ambient/outdoor temperature (DS18B20)
+- GPIO 16 (Pin 27): Ambient/outdoor temperature (DS18B20)
 
 I2C Bus (shared) - **Use Blue wire for SDA, Yellow wire for SCL:**
 - GPIO 21 (Pin 33): SDA / **Blue** (LCD + MCP23008 + ADS1115)
@@ -324,7 +324,7 @@ ESP32 Dev Module** (WROOM) or **ESP32S3 Dev Module** (S3) to match.
 | `I2C_SCL` | GPIO 22 | **GPIO 14** | GPIO 22 doesn't exist on ESP32-S3 |
 | `PUMP_ENABLE_PIN` | GPIO 26 | **GPIO 4** | Reserved for Octal PSRAM/flash on S3 |
 | `TEMP_HEATER_PIN` | GPIO 32 | **GPIO 5** | Reserved for Octal PSRAM/flash on S3 |
-| `TEMP_AMBIENT_PIN` | GPIO 33 | **GPIO 6** | Reserved for Octal PSRAM/flash on S3 |
+| `TEMP_AMBIENT_PIN` | GPIO 16 | **GPIO 6** | Next to the other sensor pins on S3 |
 | `TEMP_INLET_PIN` | GPIO 27 | **GPIO 7** | Reserved for Octal PSRAM/flash on S3 |
 | `I2C_SDA` | GPIO 21 | GPIO 21 (unchanged) | Valid and free on both boards |
 | `PUMP_SPEED_PIN` | GPIO 13 | GPIO 13 (unchanged) | Valid and free on both boards |

@@ -701,7 +701,7 @@ This color coding should be used in all wiring diagrams and physical connections
 Temperature Sensors (1-Wire DS18B20):
 - `TEMP_INLET_PIN` (GPIO 27, Pin 11) - Water inlet temperature
 - `TEMP_HEATER_PIN` (GPIO 32, Pin 7) - Heater outlet temperature
-- `TEMP_AMBIENT_PIN` (GPIO 33, Pin 8) - Ambient/outdoor temperature
+- `TEMP_AMBIENT_PIN` (GPIO 16, Pin 27) - Ambient/outdoor temperature
 
 I2C Bus (shared):
 - `I2C_SDA` (GPIO 21, Pin 33) - **Blue** - Data line
@@ -717,7 +717,7 @@ Control Outputs:
 Temperature Sensors (1-Wire DS18B20):
 - `TEMP_INLET_PIN` (GPIO 7, GPIO 27 on WROOM) - Water inlet temperature
 - `TEMP_HEATER_PIN` (GPIO 5, was GPIO 32) - Heater outlet temperature
-- `TEMP_AMBIENT_PIN` (GPIO 6, was GPIO 33) - Ambient/outdoor temperature
+- `TEMP_AMBIENT_PIN` (GPIO 6, GPIO 16 on WROOM) - Ambient/outdoor temperature
 
 I2C Bus (shared):
 - `I2C_SDA` (GPIO 21, unchanged) - **Blue** - Data line
