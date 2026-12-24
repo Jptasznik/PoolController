@@ -66,6 +66,8 @@ void updateLCDDisplay() {
   float pumpCurrent = stateMgr.getPumpCurrent();
   bool inletTempValid = stateMgr.isInletTempValid();
   bool heaterTempValid = stateMgr.isHeaterTempValid();
+  float ambientTemp = stateMgr.getAmbientTemp();
+  bool ambientTempValid = stateMgr.isAmbientTempValid();
   bool currentSensorValid = stateMgr.isCurrentSensorValid();
   bool blynkConnected = stateMgr.isBlynkConnected();
   bool wifiConnected = stateMgr.isWiFiConnected();
@@ -111,7 +113,7 @@ void updateLCDDisplay() {
     }
   }
 
-  // Line 2: Heater:79.2F
+  // Line 2: Heater: 79.2F Air 72
   {
     I2CScopedLock i2cLock;
     if (i2cLock.isLocked()) {
@@ -125,7 +127,15 @@ void updateLCDDisplay() {
       } else {
         lcd.print("--.-F");
       }
-      lcd.print("        ");  // Clear rest of line
+      lcd.print(" ");  // Clear trailing char
+
+      // Ambient sensor (7 characters, no room for the F)
+      lcd.setCursor(13, 1);
+      char airBuf[8] = " Air --";
+      if (ambientTempValid) {
+        snprintf(airBuf, sizeof(airBuf), " Air%3d", (int)lroundf(ambientTemp));
+      }
+      lcd.print(airBuf);
     }
   }
 

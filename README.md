@@ -254,7 +254,7 @@ Configure these in your Blynk template:
 
 ```
 Line 1: Inlet: 78.5F   Tgt:80F
-Line 2: Heater:79.2F
+Line 2: Heater: 79.2F Air 72
 Line 3: Pump: LOW
 Line 4: Heat:ON        CLOUD
 ```
