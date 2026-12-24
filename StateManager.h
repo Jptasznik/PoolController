@@ -280,7 +280,6 @@ public:
   // WiFi runtime failure tracking
   void recordWiFiDisconnect();
   int getRecentDisconnectCount();
-  bool isProvisioningHung();
   void clearWiFiRuntimeTracking();
 
 private:
@@ -328,7 +327,6 @@ inline const char* getPumpStateString() { return StateManager::getInstance().get
 inline const char* getHeaterStatusString() { return StateManager::getInstance().getHeaterStatusString(); }
 inline void recordWiFiDisconnect() { StateManager::getInstance().recordWiFiDisconnect(); }
 inline int getRecentDisconnectCount() { return StateManager::getInstance().getRecentDisconnectCount(); }
-inline bool isProvisioningHung() { return StateManager::getInstance().isProvisioningHung(); }
 inline void clearWiFiRuntimeTracking() { StateManager::getInstance().clearWiFiRuntimeTracking(); }
 
 #endif // STATE_MANAGER_H

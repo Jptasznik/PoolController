@@ -240,7 +240,6 @@
 #define WIFI_CRED_VALIDATION_TIMEOUT 60000  // 60 seconds (1 minute) - timeout for credential validation
 
 // WiFi Runtime Failure Detection
-#define WIFI_PROVISIONING_TIMEOUT 300000      // 5 minutes - max time for provisioning
 #define WIFI_DISCONNECT_WINDOW 600000         // 10 minutes - time window for disconnect tracking
 #define WIFI_MAX_DISCONNECTS 10               // Max disconnects in time window before reset
 #define WIFI_RUNTIME_CHECK_INTERVAL 10000     // 10 seconds - how often to check runtime failures

@@ -1474,7 +1474,6 @@ if (elapsed > SANITY_THRESHOLD) {
 - `isCooldownComplete()` - Uses 1 hour sanity check (`COOLDOWN_SANITY_CHECK`)
 - `updatePumpRuntime()` - Uses 1 hour sanity check (prevents runtime corruption)
 - `getRecentDisconnectCount()` - Uses `MILLIS_OVERFLOW_THRESHOLD` to detect invalid timestamps
-- `isProvisioningHung()` - Uses `MILLIS_OVERFLOW_THRESHOLD` to detect overflow
 
 **3. Overflow Detection Constant**
 
@@ -1615,14 +1614,13 @@ void resetWiFiFailureCount();      // Set to 0 and save
 
 #### Runtime Failure Detection
 
-**Problem:** WiFi may fail after successful boot (provisioning hangs, excessive disconnects).
+**Problem:** WiFi may fail after successful boot (bad credentials, excessive disconnects).
 
 **Solution:** Monitor WiFi health at runtime and auto-recover if issues detected.
 
 **Configuration** (Config.h):
 ```cpp
 #define WIFI_CRED_VALIDATION_TIMEOUT 60000    // 1 minute - credential validation timeout
-#define WIFI_PROVISIONING_TIMEOUT 300000      // 5 minutes max for provisioning
 #define WIFI_DISCONNECT_WINDOW 600000         // 10 minutes time window
 #define WIFI_MAX_DISCONNECTS 10               // Max disconnects in time window
 #define WIFI_RUNTIME_CHECK_INTERVAL 10000     // Check every 10 seconds
@@ -1630,20 +1628,17 @@ void resetWiFiFailureCount();      // Set to 0 and save
 
 **Failure Scenarios Detected:**
 
-1. **Provisioning Hang** - Provisioning started but no connection after 5 minutes
-2. **Credential Validation Timeout** - Credentials received but not validated within 1 minute
-3. **Excessive Disconnects** - More than 10 disconnects within 10 minutes
+1. **Credential Validation Timeout** - Credentials received but not validated within 1 minute
+2. **Excessive Disconnects** - More than 10 disconnects within 10 minutes
+
+Waiting to be provisioned is **not** a failure: it never times out, reboots, or counts
+toward `WIFI_MAX_BOOT_FAILURES`. The controller keeps running offline.
 
 **Implementation** (PoolController.ino main loop):
 ```cpp
 // Check every 10 seconds
 if (now - lastWiFiRuntimeCheck >= WIFI_RUNTIME_CHECK_INTERVAL) {
   lastWiFiRuntimeCheck = now;
-
-  // Check for provisioning hang
-  if (isProvisioningHung()) {
-    handleWiFiRuntimeFailure("Provisioning timeout - no response for 5 minutes");
-  }
 
   // Check for credential validation timeout
   if (state.credentialsReceived) {
@@ -1665,7 +1660,6 @@ if (now - lastWiFiRuntimeCheck >= WIFI_RUNTIME_CHECK_INTERVAL) {
 ```cpp
 void recordWiFiDisconnect();           // Called on WiFi disconnect event
 int getRecentDisconnectCount();        // Count disconnects in time window
-bool isProvisioningHung();             // Check if provisioning timed out
 void clearWiFiRuntimeTracking();       // Clear tracking on successful connection
 ```
 
@@ -1770,7 +1764,7 @@ Used for operating hours enforcement in HeaterControl.cpp.
 The WiFi management system provides:
 - ✅ **Easy provisioning** via BLE and mobile app
 - ✅ **Automatic recovery** from boot failures (5 consecutive failures → reset credentials)
-- ✅ **Runtime monitoring** (provisioning hangs, excessive disconnects)
+- ✅ **Runtime monitoring** (bad credentials, excessive disconnects)
 - ✅ **Persistent credentials** stored in ESP32 flash
 - ✅ **Graceful offline mode** - local controls always work
 - ✅ **Millis() overflow handling** in disconnect tracking
