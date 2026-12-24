@@ -810,7 +810,11 @@ This system has **mandatory safety interlocks**. When modifying code:
 3. **Sensor validation**
    - Location: `TemperatureSensors.cpp`
    - Heater disabled if sensor reading invalid
-   - Valid range: 32-104°F
+   - Valid range: 32-104°F for inlet and ambient. The heater sensor accepts up to
+     `HEATER_SENSOR_MAX_TEMP` (`isValidHeaterReading()`), because the overheat check ignores invalid
+     readings: capping it at 104°F would stop the `MAX_HEATER_TEMP` shutoff from ever triggering
+   - Heater is also blocked while the heater sensor is invalid. That pauses heating but does not
+     start failsafe
    - Heater cuts off on the first bad inlet reading; failsafe (pump forced LOW, heater
      disabled) starts after `SENSOR_FAILURE_READS` bad readings
    - Sensor failsafe clears after `SENSOR_RECOVERY_READS` good readings in a row; the

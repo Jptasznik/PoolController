@@ -183,9 +183,15 @@ bool shouldHeaterBeOn() {
     return false;
   }
 
-  // 5. Valid temperature reading
+  // 5. Valid temperature readings from both sensors
   if (!inletTempValid) {
     if (isNewBlockReason(BLOCK_SENSOR)) LOG_WARN("Heater OFF: Invalid temperature sensor");
+    return false;
+  }
+
+  // Without the heater sensor the overheat shutoff is blind
+  if (!heaterTempValid) {
+    if (isNewBlockReason(BLOCK_HEATER_SENSOR)) LOG_WARN("Heater OFF: Heater sensor not reading, no overheat protection");
     return false;
   }
 
@@ -272,6 +278,7 @@ void getHeaterDisplayText(char* buffer, size_t size) {
       case BLOCK_NO_CLOCK:    text = "NO CLOCK"; break;
       case BLOCK_QUIET_HOURS: text = "QUIET"; break;
       case BLOCK_SENSOR:      text = "NO SENSOR"; break;
+      case BLOCK_HEATER_SENSOR: text = "HTR PROBE"; break;
       case BLOCK_RANGE:       text = "BAD TEMP"; break;
       case BLOCK_MIN_TEMP:    text = "TOO COLD"; break;
       case BLOCK_MAX_TEMP:    text = "TOO HOT"; break;

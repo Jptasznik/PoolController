@@ -181,8 +181,8 @@ char auth[] = "YOUR_ACTUAL_BLYNK_TOKEN_HERE";
    - Ends when 15 minutes elapsed OR temperatures equalize (within 2°F)
 
 3. **Temperature sensor validation**
-   - Heater cuts off on the first bad inlet reading
-   - After 3 bad readings (~15s) failsafe starts: pump forced to LOW, heater disabled
+   - Heater cuts off on the first bad reading from the inlet or heater sensor
+   - After 3 bad inlet readings (~15s) failsafe starts: pump forced to LOW, heater disabled
    - Failsafe clears after 6 good readings in a row (~30s); re-enable the heater yourself
    - Automatic detection and error reporting
 
@@ -198,17 +198,21 @@ char auth[] = "YOUR_ACTUAL_BLYNK_TOKEN_HERE";
    - The override ends when the heater is switched off, when operating hours next begin, or on a restart
    - It skips only the hours check; every other safety limit still applies
 
-6. **Temperature limits**
+6. **Overheat shutoff**
+   - If the heater sensor passes 110°F, the heater locks out and the pump runs on LOW
+   - Never clears on its own: find the cause, restart the controller, then re-enable the heater
+
+7. **Temperature limits**
    - Target range: 60-104°F
    - Automatic bounds checking
 
-7. **Pump current monitoring** (SCT-013 100A/50mA + ADS1115)
+8. **Pump current monitoring** (SCT-013 100A/50mA + ADS1115)
    - Real-time monitoring of pump current draw
    - Automatic detection of pump failure (should be running but no current)
    - Overcurrent detection and alerting
    - Current readings displayed on LCD and Blynk dashboard
 
-8. **Optional hardware relay interlock** (see `RELAY_INTERLOCK_LOGIC.md`)
+9. **Optional hardware relay interlock** (see `RELAY_INTERLOCK_LOGIC.md`)
    - Add SN74LS08N and SN74LS04N logic gates for physical mutual exclusion
    - Ensures only one pump relay can be active at a time
    - Hardware-enforced safety independent of software
@@ -279,6 +283,7 @@ Status indicators:
 | `AT TEMP` | Enabled, water is at the target (heats again more than 1°F below it) |
 | `WAIT 4:32` | Enabled, minimum off time left before restarting |
 | `NO SENSOR` | Enabled, but the inlet sensor isn't reading |
+| `HTR PROBE` | Enabled, but the heater sensor isn't reading, so overheating couldn't be detected |
 | `BAD TEMP` | Enabled, but the inlet reading is outside the safe range |
 | `TOO COLD` / `TOO HOT` | Enabled, but water is outside the min/max heater temperature settings |
 | `MAX HOURS` | Enabled, but the daily runtime limit is reached |
