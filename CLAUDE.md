@@ -418,7 +418,7 @@ The system runs **6 concurrent tasks** across the ESP32's dual cores:
    - **Uses I2C mutex** (LCD on address 0x27)
 
 4. **ButtonScanTask** (Priority: 3 - highest)
-   - Interval: 50 milliseconds
+   - Interval: 20 milliseconds
    - Function: Scan MCP23008 button inputs
    - Watchdog: 500 milliseconds
    - **Uses I2C mutex** (MCP23008 on address 0x20)
@@ -481,7 +481,7 @@ Each task has its own watchdog timer configured with appropriate timeouts:
 | TemperatureSensorTask | 15s | 3x task interval (5s) + margin |
 | CurrentMonitorTask | 6s | 3x task interval (2s) + margin |
 | LCDUpdateTask | 3s | 3x task interval (1s) + margin |
-| ButtonScanTask | 500ms | 10x task interval (50ms) + margin |
+| ButtonScanTask | 500ms | 25x task interval (20ms) |
 | ControlSystemTask | 180s | Shared global timeout, far above the 1s interval |
 | Main Loop | 30s | Network operations can be slow |
 
@@ -1422,8 +1422,8 @@ void myTask(void* parameter) {
 **Task Intervals (defined in Config.h):**
 - Temperature reading: 5s (TEMP_READ_INTERVAL)
 - Current monitoring: 2s (CURRENT_READ_INTERVAL)
-- LCD update: 1s (LCD_UPDATE_INTERVAL)
-- Button scan: 50ms (BUTTON_SCAN_INTERVAL)
+- LCD update: 1s (LCD_UPDATE_INTERVAL), or immediately via `requestLCDRefresh()`
+- Button scan: 20ms (BUTTON_SCAN_INTERVAL)
 - Control cycle: 1s (CONTROL_CYCLE_INTERVAL)
 - Blynk update: 2s (BLYNK_UPDATE_INTERVAL)
 
@@ -1871,7 +1871,7 @@ This ensures the pool controller remains operational and automatically recovers 
   several short lock/unlock scopes over one long one — see
   `updateLCDDisplay()` in `LCDDisplay.cpp`, which locks/unlocks once per
   LCD line rather than once for the whole 4-line redraw, specifically to
-  give `ButtonScanTask` (50ms interval, 100ms lock timeout) frequent
+  give `ButtonScanTask` (20ms interval, 100ms lock timeout) frequent
   chances to interleave. Also consider `Wire.setClock(400000)` (set in
   `PoolController.ino` `setup()`) over the default 100kHz where the
   connected I2C devices support Fast Mode — it directly cuts every

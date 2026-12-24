@@ -7,6 +7,7 @@
 #include "I2CMutex.h"
 #include "SettingsManager.h"
 #include "LCDDisplay.h"
+#include "TaskManager.h"
 #include <Adafruit_MCP23X08.h>
 #include <WiFi.h>
 #include <WiFiProv.h>
@@ -26,7 +27,6 @@ struct ButtonState {
 ButtonState buttons[MCP23008_PIN_COUNT];  // One slot per GP pin, indexed by BUTTON_*
 
 // Timing variables
-unsigned long lastButtonScan = 0;
 unsigned long lastHoldCheck = 0;
 #endif
 
@@ -79,11 +79,8 @@ void scanButtons() {
 #if ENABLE_BUTTONS
   unsigned long now = millis();
 
-  // Scan buttons at regular interval
-  if (now - lastButtonScan < BUTTON_SCAN_INTERVAL) {
-    return;
-  }
-  lastButtonScan = now;
+  // buttonScanTask calls this every BUTTON_SCAN_INTERVAL. Don't check the interval
+  // again here: 1ms of jitter would skip a whole scan.
 
   // Read all button states with I2C lock
   uint8_t gpio;
@@ -111,6 +108,15 @@ void scanButtons() {
         buttons[i].pressed = true;
         buttons[i].pressStartTime = now;
         LOG_DEBUGF("GP%d pressed", i);  // Once per press; DEBUG is not written to flash
+
+        // Temperature acts on press. Heater and pump wait for release (below).
+        if (i == BUTTON_TEMP_UP) {
+          handleTempUpButton();
+          requestLCDRefresh();
+        } else if (i == BUTTON_TEMP_DOWN) {
+          handleTempDownButton();
+          requestLCDRefresh();
+        }
       } else if (!currentState && buttons[i].pressed) {
         // Button just released - handle short press
         unsigned long pressDuration = now - buttons[i].pressStartTime;
@@ -125,16 +131,11 @@ void scanButtons() {
             case BUTTON_PUMP:
               handlePumpButton();
               break;
-            case BUTTON_TEMP_UP:
-              handleTempUpButton();
-              break;
-            case BUTTON_TEMP_DOWN:
-              handleTempDownButton();
-              break;
             case BUTTON_RESET:
               // Don't handle short press for reset (only hold action)
               break;
           }
+          requestLCDRefresh();
         }
       }
     }
