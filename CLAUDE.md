@@ -274,7 +274,7 @@ The logging framework includes **persistent storage** in ESP32 NVS flash memory:
 - **Dynamic Buffer Size** - Configurable buffer size (12-100 entries) via Blynk
 - **Circular Log Buffer** - Stores recent log entries in flash memory
 - **Remote Control** - Blynk virtual pins for log level and buffer size
-- **Flash Wear Protection** - Only INFO/WARN/ERROR messages stored (DEBUG excluded)
+- **Flash Wear Protection** - Only INFO/WARN/ERROR messages stored (DEBUG excluded). Repeating status lines pass `saveToFlash=false` to `log()`
 
 **NVS Functions:**
 ```cpp
@@ -359,7 +359,7 @@ Here are real examples of log output from the system:
 [1567] [INF] [TASKS] Initializing FreeRTOS Tasks
 [2345] [INF] [TEMP] Initializing temperature sensors...
 [2456] [INF] [CURRENT] ADS1115 initialized successfully
-[5678] [DBG] [TEMP] Inlet: 72.5°F  Heater: 75.2°F  Ambient: 68.1°F
+[5678] [INF] [TEMP] Inlet: 72.5°F  Heater: 75.2°F  Ambient: 68.1°F
 [8901] [INF] [STATE] Target temperature: 78.0°F
 [9012] [INF] [HEATER] Heater status changed: ON (Inlet: 72.5°F, Target: 78.0°F)
 [9023] [WRN] [HEATER] SAFETY: Starting pump (LOW) because heater is ON

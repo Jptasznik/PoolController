@@ -456,7 +456,7 @@ Set baud rate to **115200** to view structured logging output:
 [1234] [INF] [MAIN] ESP32 Pool Controller
 [1456] [INF] [SETTINGS] Loading settings from flash...
 [2345] [INF] [TEMP] Initializing temperature sensors...
-[5678] [DBG] [TEMP] Inlet: 72.5°F  Heater: 75.2°F
+[5678] [INF] [TEMP] Inlet: 72.5°F  Heater: 75.2°F  Ambient: 68.1°F
 [8901] [INF] [STATE] Target temperature: 78.0°F
 [9012] [WRN] [HEATER] SAFETY: Starting pump (LOW) because heater is ON
 ```

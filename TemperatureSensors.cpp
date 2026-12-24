@@ -190,11 +190,6 @@ void readTemperatures() {
   stateMgr.setInletTempValid(inletValid);
   stateMgr.setHeaterTemp(heaterTemp);
   stateMgr.setHeaterTempValid(heaterValid);
-  if (ambientValid && !stateMgr.isAmbientTempValid()) {
-#ifndef NO_HARDWARE
-    LOG_INFOF("Ambient sensor reading: %.1f°F", ambientTemp);  // Once each time it starts working
-#endif
-  }
   stateMgr.setAmbientTemp(ambientTemp);
   stateMgr.setAmbientTempValid(ambientValid);
 
@@ -222,7 +217,7 @@ void readTemperatures() {
   }
 
   if (hasData) {
-    LOG_DEBUG(tempMsg);
+    log(LOG_INFO, LOG_MODULE, tempMsg, false);  // Every 5s: serial only, not flash
   }
 #endif
 #else
