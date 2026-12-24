@@ -4,11 +4,11 @@
 
 | Button | Function | Special Action |
 |--------|----------|----------------|
-| **1** (GP0) | Toggle heater ON/OFF | - |
-| **2** (GP1) | Cycle pump: OFF → LOW → HIGH → OFF | Hold 10s = Emergency Shutdown |
-| **3** (GP2) | Increase target temp (+1°F) | - |
-| **4** (GP3) | Decrease target temp (-1°F) | - |
-| **5** (GP4) | (unused for short press) | Hold 5s = Factory Reset |
+| **1** (GP6, White) | Toggle heater ON/OFF | - |
+| **2** (GP7, Black) | Cycle pump: OFF → LOW → HIGH → OFF | Hold 10s = Emergency Shutdown |
+| **3** (GP5, Blue) | Decrease target temp (-1°F) | - |
+| **4** (GP4, Red) | Increase target temp (+1°F) | - |
+| GP0 (no button fitted) | - | Hold to GND 5s = Factory Reset |
 
 ## LCD Display (20x4)
 
@@ -124,7 +124,7 @@ Line 4: Heater: ON      CLOUD
 
 ### Factory Reset
 
-**Trigger:** Hold reset button (Button 5) for 5 seconds
+**Trigger:** Hold MCP23008 GP0 to GND for 5 seconds (no button fitted)
 
 **Actions:**
 - Clears WiFi credentials
@@ -141,7 +141,7 @@ Line 4: Heater: ON      CLOUD
 ## Pin Connections
 
 **Temperature Sensors (DS18B20):**
-- Pin 6  / GPIO 35 = Inlet temperature
+- Pin 11 / GPIO 27 = Inlet temperature
 - Pin 7  / GPIO 32 = Heater outlet temperature
 - Pin 8  / GPIO 33 = Ambient/outdoor temperature
 - Each needs 4.7kΩ pull-up resistor (data to VCC)

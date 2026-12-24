@@ -29,19 +29,19 @@ Common Ground
 **Each sensor requires:**
 - 4.7kΩ pull-up resistor between DATA and VCC
 
-### Inlet Temperature Sensor (GPIO 35 - Pin 6)
+### Inlet Temperature Sensor (GPIO 27 - Pin 11 - Gray wire)
 ```
 DS18B20 Sensor #1:
   Red (VCC)    ──────────── ESP32 3.3V (Pin 1)
   Black (GND)  ──────────── ESP32 GND (Pin 14)
-  Yellow (DATA)─────┬────── ESP32 GPIO 35 (Pin 6)
+  Yellow (DATA)─────┬────── ESP32 GPIO 27 (Pin 11)
                     │
                   [4.7kΩ resistor]
                     │
                     └────── ESP32 3.3V (Pin 1)
 ```
 
-### Heater Outlet Temperature Sensor (GPIO 32 - Pin 7)
+### Heater Outlet Temperature Sensor (GPIO 32 - Pin 7 - Purple wire)
 ```
 DS18B20 Sensor #2:
   Red (VCC)    ──────────── ESP32 3.3V (Pin 1)
@@ -53,7 +53,7 @@ DS18B20 Sensor #2:
                     └────── ESP32 3.3V (Pin 1)
 ```
 
-### Ambient/Outdoor Temperature Sensor (GPIO 33 - Pin 8)
+### Ambient/Outdoor Temperature Sensor (GPIO 33 - Pin 8 - Orange wire)
 ```
 DS18B20 Sensor #3:
   Red (VCC)    ──────────── ESP32 3.3V (Pin 1)
@@ -66,6 +66,7 @@ DS18B20 Sensor #3:
 ```
 
 **Notes:**
+- Do not use GPIO 34, 35, 36 or 39 for a DS18B20: they are input-only and 1-Wire must drive the line
 - Waterproof probes recommended for pool use
 - Keep wire runs under 10 meters for reliability
 - Use shielded cable for long runs
@@ -142,15 +143,14 @@ MCP23008 Pinout:
   Pin 7  (NC)     ──── Not connected
   Pin 8  (INT)    ──── Not used (optional interrupt)
   Pin 9  (VSS)    ──── ESP32 GND
-  
-  Pin 10 (GP0)    ──── Reserved (not used) 
-  Pin 11 (GP1)    ──── Reserved (not used) 
-  Pin 12 (GP2)    ──── Reserved (not used) 
+  Pin 10 (GP0)    ──── No button fitted (hold to GND 5s = factory reset)
+  Pin 11 (GP1)    ──── Reserved (not used)
+  Pin 12 (GP2)    ──── Reserved (not used)
   Pin 13 (GP3)    ──── Reserved (not used)
-  Pin 14 (GP4)    ──── Button 4 (temp up - Red) --- Working
-  Pin 15 (GP5)    ──── Button 3 (temp down - Blue ) --- NOT Working
-  Pin 16 (GP6)    ──── Button 1 (heater - White) --- NOT Working
-  Pin 17 (GP7)    ──── Button 2 (pump - Black ) --- NOT Working
+  Pin 14 (GP4)    ──── Button 4 (temp up) - Red wire
+  Pin 15 (GP5)    ──── Button 3 (temp down) - Blue wire
+  Pin 16 (GP6)    ──── Button 1 (heater) - White wire
+  Pin 17 (GP7)    ──── Button 2 (pump + emergency) - Black wire
   Pin 18 (VDD)    ──── 3.3V or 5V
 ```
 
@@ -163,7 +163,7 @@ A2 A1 A0 = Address
 ... and so on
 ```
 
-## ADS1115 ADC and Current Sensor (SCT-013-030)
+## ADS1115 ADC and Current Sensor (SCT-013 100A/50mA)
 
 ### ADS1115 Module Wiring
 
@@ -185,7 +185,7 @@ ADS1115 16-bit ADC Module:
 - Default (ADDR to GND): 0x48
 - Alternative addresses available by connecting ADDR to VDD, SDA, or SCL
 
-### SCT-013-030 Current Transformer Wiring
+### SCT-013 (100A/50mA) Current Transformer Wiring
 
 **CRITICAL SAFETY WARNING:**
 ⚠️ **ONLY clamp the CT around ONE wire of the pump power cable (hot OR neutral, NOT both)**
@@ -194,42 +194,45 @@ ADS1115 16-bit ADC Module:
 
 **Current Sensor Signal Conditioning Circuit:**
 
-The SCT-013-030 outputs AC current (0-30mA for 0-30A primary). This must be converted to a voltage that the ADS1115 can read (0-3.3V with 1.65V bias).
+The SCT-013 (100A/50mA, as marked on the clamp) outputs AC current: 50mA at 100A primary, a 2000:1 ratio. This must be converted to a voltage that the ADS1115 can read (0-3.3V with 1.65V bias).
 
 ```
 Required Components:
-  - 62Ω burden resistor (1/4W or higher)
-  - 10kΩ resistor (for voltage divider, upper)
-  - 10kΩ resistor (for voltage divider, lower)
-  - 10µF capacitor (optional, for noise filtering)
+  - 82Ω burden resistor (1/4W or higher)
+  - 2 x 10kΩ resistors (bias divider)
+  - 10µF capacitor (REQUIRED - holds the bias node steady)
 
 Circuit Diagram:
 
-SCT-013-030 Output
-     │
-     ├──────[62Ω burden resistor]────┐
-     │                               │
-     │                              GND
-     │
-     ├──────[10kΩ]───────┬──────── 3.3V (bias to VDD/2)
-     │                   │
-     │                 [10kΩ]
-     │                   │
-     │                  GND
-     │
-     └───────[Optional: 10µF cap to GND for filtering]
-     │
-     └──────────────────────────────── ADS1115 A0
+  ESP32 3.3V ──[10kΩ]──┬── BIAS node (1.65V) ──────────┐
+                       │                               │
+                     [10kΩ]                       CT terminal 2
+                       │                               │
+                  ┬────┤                          [82Ω burden]   <- across the
+                10µF   │                               │            CT secondary
+                  ┴    │                          CT terminal 1
+                      GND                              │
+                                                       └─────── ADS1115 A0
 
-Simplified Connection:
-  SCT-013 Terminal 1 ───┬─── [62Ω] ─── GND
-                        │
-                        ├─── [10kΩ] ─── 3.3V
-                        │
-                        └─── ADS1115 A0
+  (CT terminal 1 / 2 are the two leads of the SCT-013 secondary; polarity
+   doesn't matter for RMS measurement.)
 
-  SCT-013 Terminal 2 ─────── [10kΩ] ─── GND
+Equivalent netlist:
+  3.3V        ── 10kΩ ── BIAS
+  BIAS        ── 10kΩ ── GND
+  BIAS        ── 10µF ── GND
+  BIAS        ── CT lead A
+  CT lead B   ── ADS1115 A0
+  82Ω         ── between CT lead A and CT lead B (across the CT)
 ```
+
+The burden resistor goes **across the CT secondary**, not to ground. Its voltage
+rides on top of the 1.65V bias, so A0 swings symmetrically around 1.65V. (Do not
+connect the burden to GND - that pulls A0 to 0V and destroys the bias.)
+
+> **CT model:** the clamp is marked `100A/50mA`, i.e. a *current-output* CT
+> (2000:1, no built-in burden), so the external burden resistor is required.
+> Never connect it to the ADC without the burden resistor in place.
 
 **Installation Steps:**
 
@@ -243,23 +246,28 @@ Simplified Connection:
 8. Connect circuit output to ADS1115 channel A0
 9. Verify connections before powering on
 
-**SCT-013-030 Specifications:**
-- Input Range: 0-30A AC (primary)
-- Output: 0-30mA AC (secondary)
-- Ratio: 1000:1
+**SCT-013 (100A/50mA) Specifications:**
+- Input Range: 0-100A AC (primary)
+- Output: 0-50mA AC (secondary)
+- Ratio: 2000:1
 - Accuracy: ±3%
 - Cable Length: Typically 1 meter (can be extended with care)
 
 **Signal Conditioning Theory:**
-- Burden resistor converts 0-30mA to 0-1.86V AC
+- Secondary current = primary current / 2000 (e.g. 20A -> 10mA RMS)
+- The 82Ω burden converts it to voltage: V = I_secondary x 82Ω (20A -> 0.82V RMS)
 - Voltage divider biases signal to 1.65V (VDD/2)
-- AC signal swings ±0.93V around 1.65V bias
-- Total range: 0.72V to 2.58V (safe for 3.3V ADC)
-- Software calculates RMS current from sampled AC waveform
+- Input must stay within 0V to 3.3V (ADS1115 inputs must not exceed VDD + 0.3V), so
+  the peak swing is limited to ±1.65V
+- With the 82Ω burden that limit is reached at ~28.5A RMS (1.65V / 1.414 / 82Ω x 2000),
+  which covers the 25A overcurrent threshold and typical pool pumps (< 20A)
+- Software samples the AC waveform (~8 cycles) and computes RMS current:
+  `I = Vrms / 82 x 2000` (`CURRENT_SENSOR_BURDEN_RESISTOR`, `CURRENT_SENSOR_CT_RATIO` in Config.h)
+- If you change the burden, update `CURRENT_SENSOR_BURDEN_RESISTOR` to match
 
 **Current Measurement Range:**
 - Minimum: ~0.5A (configured threshold)
-- Maximum: 30A (CT rating)
+- Maximum: ~28A RMS before the ADC input clips (limited by the 82Ω burden; software clamps at 30A)
 - Resolution: ~0.01A (with 16-bit ADC)
 
 ## Push Buttons
@@ -274,15 +282,14 @@ Simplified Connection:
 Button Wiring (example for Button 1):
   
   Button 1 (normally open)
-    Terminal 1 ──── MCP23008 GP0 (Pin 10)
+    Terminal 1 ──── MCP23008 GP6 (Pin 16)
     Terminal 2 ──── GND
 
-Repeat for all 5 buttons:
-  Button 1 ──── GP0 (Pin 10) + GND
-  Button 2 ──── GP1 (Pin 11) + GND
-  Button 3 ──── GP2 (Pin 12) + GND
-  Button 4 ──── GP3 (Pin 13) + GND
-  Button 5 ──── GP4 (Pin 14) + GND
+Repeat for all 4 buttons:
+  Button 1 (heater)    ──── GP6 (Pin 16, White) + GND
+  Button 2 (pump)      ──── GP7 (Pin 17, Black) + GND
+  Button 3 (temp down) ──── GP5 (Pin 15, Blue)  + GND
+  Button 4 (temp up)   ──── GP4 (Pin 14, Red)   + GND
 ```
 
 **Button Specifications:**
@@ -412,7 +419,7 @@ GPIO 12 (Pin 13)    Result
 │  GPIO 21 (Pin 33) ─┴─ I2C SDA/Blue (LCD + MCP23008 + ADS1115) │
 │  GPIO 22 (Pin 36) ─┴─ I2C SCL/Yellow (LCD + MCP23008 + ADS1115) │
 │                                                         │
-│  GPIO 35 (Pin 6)  ──── DS18B20 #1 DATA (inlet temp)     │
+│  GPIO 27 (Pin 11) ──── DS18B20 #1 DATA (inlet temp)     │
 │  GPIO 32 (Pin 7)  ──── DS18B20 #2 DATA (heater temp)    │
 │  GPIO 33 (Pin 8)  ──── DS18B20 #3 DATA (ambient temp)   │
 │                                                         │
@@ -428,7 +435,7 @@ GPIO 12 (Pin 13)    Result
     │ 0x27   │          │   0x20   │       │ (Outputs)│
     └────────┘          └──────────┘       └──────────┘
                               │
-                         (5 Buttons)
+                         (4 Buttons)
 ```
 
 ## Wiring Best Practices
@@ -630,10 +637,10 @@ When in doubt, consult a qualified professional.
 - [ ] I2C: GPIO 21 (Blue) = SDA, GPIO 22 (Yellow) = SCL
 - [ ] LCD at address 0x27, powered, on I2C bus (Blue and Yellow wires)
 - [ ] MCP23008 at address 0x20, A0/A1/A2 = GND
-- [ ] DS18B20 inlet on GPIO 35 with 4.7kΩ pull-up
+- [ ] DS18B20 inlet on GPIO 27 with 4.7kΩ pull-up
 - [ ] DS18B20 heater on GPIO 32 with 4.7kΩ pull-up
 - [ ] DS18B20 ambient on GPIO 33 with 4.7kΩ pull-up
-- [ ] 5 buttons connected from GP0-GP4 to GND
+- [ ] 4 buttons connected from GP4-GP7 to GND
 - [ ] GPIO 26 to pump enable relay
 - [ ] GPIO 13 to pump speed relay
 - [ ] GPIO 12 to heater relay

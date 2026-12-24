@@ -55,7 +55,7 @@
 #define CURRENT_WDT_TIMEOUT 6000       // 6s (3x 2s interval)
 #define LCD_WDT_TIMEOUT 3000           // 3s (3x 1s interval)
 #define BUTTON_WDT_TIMEOUT 500         // 500ms (10x 50ms interval)
-#define CONTROL_WDT_TIMEOUT 180000     // 180s (3x 60s interval) - USED AS GLOBAL TIMEOUT
+#define CONTROL_WDT_TIMEOUT 180000     // 180s (control cycle is 1s) - USED AS GLOBAL TIMEOUT
 
 // ============================================
 // TASK INITIALIZATION

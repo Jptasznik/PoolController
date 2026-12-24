@@ -424,7 +424,7 @@ The system runs **6 concurrent tasks** across the ESP32's dual cores:
    - **Uses I2C mutex** (MCP23008 on address 0x20)
 
 5. **ControlSystemTask** (Priority: 2)
-   - Interval: 60 seconds
+   - Interval: 1 second
    - Function: Run heater/pump control logic, safety checks
    - Watchdog: 180 seconds
    - No I2C access (only state modification)
@@ -482,7 +482,7 @@ Each task has its own watchdog timer configured with appropriate timeouts:
 | CurrentMonitorTask | 6s | 3x task interval (2s) + margin |
 | LCDUpdateTask | 3s | 3x task interval (1s) + margin |
 | ButtonScanTask | 500ms | 10x task interval (50ms) + margin |
-| ControlSystemTask | 180s | 3x task interval (60s) + margin |
+| ControlSystemTask | 180s | Shared global timeout, far above the 1s interval |
 | Main Loop | 30s | Network operations can be slow |
 
 **Important:** Each task calls `esp_task_wdt_reset()` at the start of every loop iteration. If a task hangs, the watchdog will trigger a system reset.
@@ -699,7 +699,7 @@ This color coding should be used in all wiring diagrams and physical connections
 **`BOARD_ESP32_WROOM` (default):**
 
 Temperature Sensors (1-Wire DS18B20):
-- `TEMP_INLET_PIN` (GPIO 35, Pin 6) - Water inlet temperature
+- `TEMP_INLET_PIN` (GPIO 27, Pin 11) - Water inlet temperature
 - `TEMP_HEATER_PIN` (GPIO 32, Pin 7) - Heater outlet temperature
 - `TEMP_AMBIENT_PIN` (GPIO 33, Pin 8) - Ambient/outdoor temperature
 
@@ -715,7 +715,7 @@ Control Outputs:
 **`BOARD_ESP32S3_N16R8`:**
 
 Temperature Sensors (1-Wire DS18B20):
-- `TEMP_INLET_PIN` (GPIO 7, was GPIO 35) - Water inlet temperature
+- `TEMP_INLET_PIN` (GPIO 7, GPIO 27 on WROOM) - Water inlet temperature
 - `TEMP_HEATER_PIN` (GPIO 5, was GPIO 32) - Heater outlet temperature
 - `TEMP_AMBIENT_PIN` (GPIO 6, was GPIO 33) - Ambient/outdoor temperature
 
@@ -739,7 +739,7 @@ Control Outputs:
    - GPIO 0: Boot mode pin - avoid using
    - GPIO 2: Connected to onboard LED
    - GPIO 6-11: Connected to SPI flash - DO NOT USE
-   - GPIO 34-39: Input only, no pull-ups
+   - GPIO 34-39: Input only, no pull-ups - cannot be used for DS18B20 (1-Wire must drive the line)
 
 2. **ESP32-S3 Pin Restrictions (N16R8 / Octal PSRAM modules):**
    - GPIO 22-25: **Do not exist on the ESP32-S3 chip at all** (present on the original ESP32 — the single most common porting mistake, since `I2C_SCL = 22` silently hangs the boot with no error if left unchanged)
@@ -1070,7 +1070,7 @@ See `3RD_SENSOR_ADDITION.md` for detailed guide. Key steps:
 
 1. **Define in Config.h:**
 ```cpp
-#define BUTTON_NEW_FUNCTION 5  // GP5 on MCP23008
+#define BUTTON_NEW_FUNCTION 1  // GP1 on MCP23008 (GP1-GP3 are free)
 ```
 
 2. **Add handler in ButtonHandler.cpp:**
@@ -1195,7 +1195,7 @@ For development and testing **without physical hardware** connected, the system 
 - ✅ Control system decisions
 - ✅ Logging framework
 - ✅ Serial monitor output
-- ✅ User-initiated factory reset (Button 5 held)
+- ✅ User-initiated factory reset (MCP23008 GP0 held to GND)
 - ✅ OTA updates (if WiFi connected)
 
 **What won't work without hardware:**
@@ -1415,7 +1415,7 @@ void myTask(void* parameter) {
 - Current monitoring: 2s (CURRENT_READ_INTERVAL)
 - LCD update: 1s (LCD_UPDATE_INTERVAL)
 - Button scan: 50ms (BUTTON_SCAN_INTERVAL)
-- Control cycle: 60s (CONTROL_CYCLE_INTERVAL)
+- Control cycle: 1s (CONTROL_CYCLE_INTERVAL)
 - Blynk update: 2s (BLYNK_UPDATE_INTERVAL)
 
 **Important Notes:**
@@ -1896,10 +1896,10 @@ Baud: 115200
 ```
 
 #### Factory Reset
-Hold Button 5 (BUTTON_RESET on GP4) for 5 seconds
+Hold MCP23008 GP0 (BUTTON_RESET, no button fitted) to GND for 5 seconds
 
 #### Emergency Shutdown
-Hold Button 2 (BUTTON_PUMP on GP1) for 10 seconds
+Hold Button 2 (BUTTON_PUMP on GP7) for 10 seconds
 
 ### 19. Documentation Files Reference
 

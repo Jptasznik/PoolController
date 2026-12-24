@@ -21,7 +21,7 @@
 
 #include "soc/soc_caps.h"
 #include "sdkconfig.h"
-#include "config.h"
+#include "Config.h"
 #if SOC_WIFI_SUPPORTED && CONFIG_NETWORK_PROV_NETWORK_TYPE_WIFI
 
 #include "WiFi.h"

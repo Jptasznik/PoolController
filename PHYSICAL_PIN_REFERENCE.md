@@ -6,7 +6,7 @@
 
 | Physical Pin | GPIO | Function | Component |
 |--------------|------|----------|-----------|
-| **6** | **35** | Inlet Temperature | DS18B20 Sensor #1 |
+| **11** | **27** | Inlet Temperature | DS18B20 Sensor #1 |
 | **7** | **32** | Heater Temperature | DS18B20 Sensor #2 |
 | **8** | **33** | Ambient Temperature | DS18B20 Sensor #3 |
 | **10** | **26** | Pump Enable | Relay Module IN1 |
@@ -35,12 +35,12 @@
 | 3 | GPIO 36 (SVP) | Input Only, ADC1_0 | Available |
 | 4 | GPIO 39 (SVN) | Input Only, ADC1_3 | Available |
 | 5 | GPIO 34 | Input Only, ADC1_6 | Available |
-| **6** | **GPIO 35** | **Input Only, ADC1_7** | **✓ Inlet Temp** |
+| 6 | GPIO 35 | Input Only, ADC1_7 | Available |
 | **7** | **GPIO 32** | **I/O, ADC1_4, Touch** | **✓ Heater Temp** |
 | **8** | **GPIO 33** | **I/O, ADC1_5, Touch** | **✓ Ambient Temp** |
 | 9 | GPIO 25 | I/O, ADC2_8, DAC1 | Available |
 | **10** | **GPIO 26** | **I/O, ADC2_9, DAC2** | **✓ Pump Enable** |
-| 11 | GPIO 27 | I/O, ADC2_7, Touch | Available |
+| **11** | **GPIO 27** | **I/O, ADC2_7, Touch** | **✓ Inlet Temp** |
 | 12 | GPIO 14 | I/O, ADC2_6, Touch | Available |
 | **13** | **GPIO 12** | **I/O, ADC2_5, Touch** | **✓ Heater Relay** |
 | 14 | GND | Ground | Ground |
@@ -78,14 +78,14 @@
 
 ### Temperature Sensors (DS18B20 1-Wire)
 ```
-Pin 6  (GPIO 35) → Inlet Temperature Sensor
+Pin 11 (GPIO 27) → Inlet Temperature Sensor
 Pin 7  (GPIO 32) → Heater Temperature Sensor  
 Pin 8  (GPIO 33) → Ambient Temperature Sensor
 ```
 **Wiring each sensor:**
 - Red (VCC) → Pin 1 (3.3V)
 - Black (GND) → Pin 14, 38, or 32 (GND)
-- Yellow (Data) → Pin 6, 7, or 8 respectively
+- Yellow (Data) → Pin 11, 7, or 8 respectively
 - 4.7kΩ resistor between Yellow and Red
 
 ### I2C Bus (Shared)
@@ -125,7 +125,6 @@ Pin 12 (GPIO 14) - ADC2_6, Touch
 Pin 35 (GPIO 15) - ADC2_3, Touch
 Pin 32 (GPIO 4)  - ADC2_0, Touch
 Pin 9  (GPIO 25) - ADC2_8, DAC1
-Pin 11 (GPIO 27) - ADC2_7, Touch
 ```
 
 ### Input-Only (Sensors/Switches)
@@ -133,6 +132,7 @@ Pin 11 (GPIO 27) - ADC2_7, Touch
 Pin 3 (GPIO 36) - ADC1_0
 Pin 4 (GPIO 39) - ADC1_3  
 Pin 5 (GPIO 34) - ADC1_6
+Pin 6 (GPIO 35) - ADC1_7
 ```
 **Note:** No internal pull-ups, need external pull-ups if required
 
@@ -151,7 +151,7 @@ Pin 16-18, 36-38 - Flash memory, NEVER USE
 ### Temperature Sensors (DS18B20 Standard)
 - **Red** → VCC (Pin 1 = 3.3V)
 - **Black** → GND (Pin 14, 38, or 32)
-- **Yellow** → Data (Pin 6, 7, or 8)
+- **Yellow** → Data (Pin 11, 7, or 8)
 
 ### Relay Modules (Typical)
 - **Red** → VCC (Pin 19 = 5V)
@@ -168,7 +168,7 @@ Pin 16-18, 36-38 - Flash memory, NEVER USE
 
 **Frequently Used Pins in This Project:**
 
-- **Pin 6** = GPIO 35 (Inlet Temp)
+- **Pin 11** = GPIO 27 (Inlet Temp)
 - **Pin 7** = GPIO 32 (Heater Temp)
 - **Pin 8** = GPIO 33 (Ambient Temp)
 - **Pin 10** = GPIO 26 (Pump Enable)
@@ -187,7 +187,7 @@ Pin 16-18, 36-38 - Flash memory, NEVER USE
 ### "Sensor not detected"
 1. Check Pin 1 (5V) has voltage
 2. Check Pin 14, 38, 32 (GND) continuity
-3. Verify data wire on correct pin (6, 7, or 8)
+3. Verify data wire on correct pin (11, 7, or 8)
 4. Check 4.7kΩ resistor between data and Pin 1
 
 ### "I2C device not found"

@@ -23,7 +23,7 @@ struct ButtonState {
   unsigned long lastDebounceTime;
 };
 
-ButtonState buttons[8];  // 8 buttons on GP0-GP7
+ButtonState buttons[MCP23008_PIN_COUNT];  // One slot per GP pin, indexed by BUTTON_*
 
 // Timing variables
 unsigned long lastButtonScan = 0;
@@ -55,8 +55,9 @@ void initButtons() {
   }
 
   LOG_INFO("MCP23008 found at address 0x20");
+
   // Configure all button pins as inputs with pull-ups
-  for (int i = 0; i < 8; i++) {
+  for (int i = 0; i < MCP23008_PIN_COUNT; i++) {
     mcp.pinMode(i, INPUT_PULLUP);
     buttons[i].pressed = false;
     buttons[i].lastState = true;  // Pull-up means HIGH when not pressed
@@ -95,11 +96,9 @@ void scanButtons() {
   }  // Release I2C lock
 
   // Check each button
-  for (int i = 0; i <8 ; i++) {
+  for (int i = 0; i < MCP23008_PIN_COUNT; i++) {
     bool currentState = !(gpio & (1 << i));  // Invert because pull-up (LOW = pressed)
-    if (currentState){
-      LOG_INFOF("Button: %d pressed", i);
-    }
+
     // Debouncing
     if (currentState != buttons[i].lastState) {
       buttons[i].lastDebounceTime = now;
@@ -111,6 +110,7 @@ void scanButtons() {
         // Button just pressed - record press start time
         buttons[i].pressed = true;
         buttons[i].pressStartTime = now;
+        LOG_DEBUGF("GP%d pressed", i);  // Once per press; DEBUG is not written to flash
       } else if (!currentState && buttons[i].pressed) {
         // Button just released - handle short press
         unsigned long pressDuration = now - buttons[i].pressStartTime;
@@ -146,7 +146,7 @@ void scanButtons() {
   if (now - lastHoldCheck >= BUTTON_HOLD_CHECK_INTERVAL) {
     lastHoldCheck = now;
     
-    // Emergency shutdown (Button 2 - Pump button)
+    // Emergency shutdown (pump button)
     if (buttons[BUTTON_PUMP].pressed) {
       unsigned long holdTime = now - buttons[BUTTON_PUMP].pressStartTime;
       if (holdTime >= EMERGENCY_SHUTDOWN_HOLD_TIME) {
@@ -156,7 +156,7 @@ void scanButtons() {
       }
     }
 
-    // Factory reset (Button 5)
+    // Factory reset (GP0 held to GND)
     if (buttons[BUTTON_RESET].pressed) {
       unsigned long holdTime = now - buttons[BUTTON_RESET].pressStartTime;
       if (holdTime >= FACTORY_RESET_HOLD_TIME) {

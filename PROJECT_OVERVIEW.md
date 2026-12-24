@@ -6,7 +6,7 @@ This is a complete, production-ready pool automation system with professional fe
 
 **Key Features:**
 - ✓ Triple temperature monitoring (inlet + heater outlet + ambient)
-- ✓ Pump current monitoring with SCT-013-030 CT + ADS1115 ADC
+- ✓ Pump current monitoring with SCT-013 100A/50mA CT + ADS1115 ADC
 - ✓ Automatic pump failure detection (relay on but no current)
 - ✓ Overcurrent detection and alerting
 - ✓ Automatic heater control with thermostat logic
@@ -31,7 +31,7 @@ This is a complete, production-ready pool automation system with professional fe
 2. **CurrentMonitorTask** - Reads ADS1115 current sensor every 2s
 3. **LCDUpdateTask** - Updates display every 1s
 4. **ButtonScanTask** - Scans MCP23008 buttons every 50ms (highest priority)
-5. **ControlSystemTask** - Runs heater/pump logic every 60s
+5. **ControlSystemTask** - Runs heater/pump logic every 1s
 6. **Main Loop** - Handles network services (Blynk, Sinric, WiFi)
 
 **Modular Code Organization:** 15 separate modules for maintainability:
@@ -271,7 +271,7 @@ All configuration centralized in **Config.h:**
 Hardware:
 - [ ] All I2C devices detected (LCD, MCP23008)
 - [ ] Temperature sensors reading correctly
-- [ ] All 5 buttons responding
+- [ ] All 4 buttons responding
 - [ ] LCD displaying data
 - [ ] Relays clicking on command
 
@@ -314,7 +314,7 @@ Safety:
 - Alexa command to hardware: <1s
 - Temperature reading cycle: 5s
 - Display update: 1s
-- Control logic cycle: 60s
+- Control logic cycle: 1s
 
 **Accuracy:**
 - Temperature reading: ±0.5°C (±0.9°F)
@@ -353,7 +353,7 @@ See **README.md** troubleshooting section for comprehensive solutions.
 The modular architecture makes it easy to add features:
 
 **Already Supported:**
-- GP5-GP7 on MCP23008 reserved for 3 more buttons
+- GP1-GP3 on MCP23008 free for 3 more buttons
 - Additional I2C devices can share the bus
 - More Blynk virtual pins available
 - More Sinric Pro devices can be added

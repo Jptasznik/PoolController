@@ -24,12 +24,12 @@ Pin#  GPIO    Status                 Pin#  GPIO    Status
  3    IO36   ▶  ADC1_0                36   IO22   ✓  I2C SCL (Yellow)
  4    IO39   ▶  ADC1_3                35   TX0    ⚠  Serial TX
  5    IO34   ▶  ADC1_6                34   RX0    ⚠  Serial RX
- 6    IO35   ✓  Inlet Temp            33   IO21   ✓  I2C SDA (Blue)
+ 6    IO35   ▶  ADC1_7                33   IO21   ✓  I2C SDA (Blue)
  7    IO32   ✓  Heater Temp           32   GND    [Ground]
  8    IO33   ✓  Ambient Temp          31   IO19   ○  VSPI MISO
  9    IO25   ○  ADC2_8, DAC1          30   IO18   ○  VSPI SCK
 10    IO26   ✓  Pump Enable           29   IO5    ○  VSPI SS
-11    IO27   ○  ADC2_7                28   IO17   ○  UART2 TX
+11    IO27   ✓  Inlet Temp            28   IO17   ○  UART2 TX
 12    IO14   ○  ADC2_6, Touch         27   IO16   ○  UART2 RX
 13    IO12   ✓  Heater Relay          26   IO4    ○  ADC2_0
 14    GND    [Ground]                 25   IO0    ⚠  BOOT button
@@ -54,10 +54,11 @@ Pin 12 / GPIO 14   Pin 23 / GPIO 15   Pin 37 / GPIO 23
 Cannot drive outputs, need external pull-ups:
 ```
 Pin 5 / GPIO 34
+Pin 6 / GPIO 35
 Pin 3 / GPIO 36
 Pin 4 / GPIO 39
 ```
-**Best for:** Sensors that only need to read (no control)
+**Best for:** Sensors that only need to read (no control). Not usable for DS18B20 - 1-Wire must drive the line
 
 ### 🟡 BOOT/STRAPPING PINS
 Usable but need care during boot:
@@ -113,7 +114,7 @@ Pin 36  GPIO 22  ✓  I2C SCL / Yellow (LCD + MCP23008 + ADS1115)
 
 ### Temperature Sensors (3 pins used)
 ```
-Pin 6   GPIO 35  ✓  DS18B20 - Inlet temperature
+Pin 11  GPIO 27  ✓  DS18B20 - Inlet temperature
 Pin 7   GPIO 32  ✓  DS18B20 - Heater outlet temperature  
 Pin 8   GPIO 33  ✓  DS18B20 - Ambient/outdoor temperature
 ```
@@ -136,12 +137,12 @@ Pin 29 / GPIO 5   ○  Free, VSPI SS
 Pin 12 / GPIO 14  ○  Free, ADC2_6, Touch
 Pin 23 / GPIO 15  ○  Free, ADC2_3, Touch
 Pin  9 / GPIO 25  ○  Free, ADC2_8, DAC1
-Pin 11 / GPIO 27  ○  Free, ADC2_7, Touch
 ```
 
 #### Input-Only (Sensors/Switches)
 ```
 Pin 5 / GPIO 34  ▶  Free, ADC1_6 (no pull-ups)
+Pin 6 / GPIO 35  ▶  Free, ADC1_7 (no pull-ups)
 Pin 3 / GPIO 36  ▶  Free, ADC1_0 (no pull-ups)
 Pin 4 / GPIO 39  ▶  Free, ADC1_3 (no pull-ups)
 ```
@@ -154,9 +155,9 @@ Available:
   Pin 3 / GPIO 36  ▶  ADC1_0 (input-only)
   Pin 4 / GPIO 39  ▶  ADC1_3 (input-only)
   Pin 5 / GPIO 34  ▶  ADC1_6 (input-only)
+  Pin 6 / GPIO 35  ▶  ADC1_7 (input-only)
 
 Used:
-  Pin 6 / GPIO 35  ✓  ADC1_7 (Inlet temp sensor)
   Pin 7 / GPIO 32  ✓  ADC1_4 (Heater temp sensor)
   Pin 8 / GPIO 33  ✓  ADC1_5 (Ambient temp sensor)
 ```
@@ -167,13 +168,13 @@ Used (Digital only, ADC not usable):
   Pin 13 / GPIO 12  ✓  ADC2_5 (Heater relay)
   Pin 15 / GPIO 13  ✓  ADC2_4 (Pump speed)
   Pin 10 / GPIO 26  ✓  ADC2_9 (Pump enable)
+  Pin 11 / GPIO 27  ✓  ADC2_7 (Inlet temp sensor)
 
 Available (Digital only):
   Pin 26 / GPIO 4   ○  ADC2_0
   Pin 12 / GPIO 14  ○  ADC2_6
   Pin 23 / GPIO 15  ○  ADC2_3
   Pin  9 / GPIO 25  ○  ADC2_8
-  Pin 11 / GPIO 27  ○  ADC2_7
 ```
 
 **⚠️ Important:** If you need analog input AND WiFi, MUST use ADC1 pins!
@@ -192,7 +193,7 @@ Available (Digital only):
 1st choice: Pin 3/GPIO 36 (ADC1_0, input-only)
 2nd choice: Pin 4/GPIO 39 (ADC1_3, input-only)
 3rd choice: Pin 5/GPIO 34 (ADC1_6, input-only)
-Note: GPIO 32, 33, 35 already used for temp sensors
+Note: GPIO 27, 32, 33 already used for temp sensors
 ```
 
 ### For Next Temperature Sensor:
@@ -208,7 +209,7 @@ Note: GPIO 32, 33, 35 already used for temp sensors
 
 Current I2C devices:
 ```
-Address 0x20: MCP23008 GPIO expander (5 buttons)
+Address 0x20: MCP23008 GPIO expander (4 buttons)
 Address 0x27: 20x4 LCD display
 ```
 
@@ -297,7 +298,7 @@ SPI Device               Pin 30,31,37,29 / GPIO 18,19,23,5  VSPI bus
 1. **Pin 3 / GPIO 36** - ADC1_0, input-only
 2. **Pin 4 / GPIO 39** - ADC1_3, input-only
 3. **Pin 5 / GPIO 34** - ADC1_6, input-only
-Note: GPIO 32, 33, 35 already used for temperature sensors
+Note: GPIO 27, 32, 33 already used for temperature sensors
 
 ### ⚠️ Avoid Unless Necessary
 - Pin 25 / GPIO 0, Pin 24 / GPIO 2 (boot issues)
