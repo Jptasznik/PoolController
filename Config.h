@@ -250,6 +250,7 @@
 // ============================================
 #define NTP_SERVER1 "pool.ntp.org"
 #define NTP_SERVER2 "time.nist.gov"
+#define CLOCK_VALID_AFTER 1704067200  // 2024-01-01 UTC. Earlier means NTP has not set the clock
 #define GMT_OFFSET_SEC -18000      // EST: -5 hours
 #define DAYLIGHT_OFFSET_SEC 3600   // DST: +1 hour
 

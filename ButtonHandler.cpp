@@ -127,6 +127,7 @@ void scanButtons() {
           switch (i) {
             case BUTTON_HEATER:
               handleHeaterButton();
+              requestControlCycle();  // Work out the new heater state now so the LCD can show it
               break;
             case BUTTON_PUMP:
               handlePumpButton();

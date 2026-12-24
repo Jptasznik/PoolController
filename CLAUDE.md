@@ -821,6 +821,10 @@ This system has **mandatory safety interlocks**. When modifying code:
    - `isWithinOperatingHours()` check
    - Uses NTP-synchronized time
 
+   Whenever the heater is enabled but blocked, `shouldHeaterBeOn()` records a `HeaterBlockReason`,
+   logs it once, and the LCD shows it through `getHeaterDisplayText()`. Any new blocking
+   condition needs its own reason, log line and display text (9 characters at most).
+
 5. **Heater short-cycle protection**
    - Location: `HeaterControl.cpp` - `shouldHeaterBeOn()` / `runControlSystem()`
    - `HEATER_HYSTERESIS` (1°F below target to restart) and `HEATER_MIN_OFF_TIME` (5 min)

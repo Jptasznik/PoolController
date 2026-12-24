@@ -68,6 +68,9 @@ void initTasks();
 // Safe from any task; does nothing if the LCD task isn't running.
 void requestLCDRefresh();
 
+// Run the control cycle now instead of at the next CONTROL_CYCLE_INTERVAL
+void requestControlCycle();
+
 // ============================================
 // TASK FUNCTIONS (called by FreeRTOS)
 // ============================================

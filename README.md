@@ -256,13 +256,28 @@ Configure these in your Blynk template:
 Line 1: Inlet: 78.5F   Tgt:80F
 Line 2: Heater:79.2F
 Line 3: Pump: LOW
-Line 4: Heater: ON      CLOUD
+Line 4: Heat:ON        CLOUD
 ```
 
 Status indicators:
 - Pump: OFF / LOW / HIGH / COOLDOWN
-- Heater: OFF / ENABLED / ON
+- Heat: ON, OFF, or why it is not heating (table below)
 - Connection: WiFi / CLOUD (Blynk)
+
+| Line 4 shows | Meaning |
+|---|---|
+| `ON` | Heating |
+| `OFF` | Switched off |
+| `COOL DOWN` | Switched off, pump still running to cool the heater |
+| `QUIET` | Enabled, but outside operating hours |
+| `NO CLOCK` | Enabled, but no WiFi yet to set the time, so hours can't be checked |
+| `AT TEMP` | Enabled, water is at the target (heats again more than 1°F below it) |
+| `WAIT 4:32` | Enabled, minimum off time left before restarting |
+| `NO SENSOR` | Enabled, but the inlet sensor isn't reading |
+| `BAD TEMP` | Enabled, but the inlet reading is outside the safe range |
+| `TOO COLD` / `TOO HOT` | Enabled, but water is outside the min/max heater temperature settings |
+| `MAX HOURS` | Enabled, but the daily runtime limit is reached |
+| `FAILSAFE` / `OVERHEAT` / `E-STOP` | Locked out for safety, see the log |
 
 ## Supporting ESP32-S3 Boards
 

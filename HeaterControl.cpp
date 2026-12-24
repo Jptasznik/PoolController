@@ -124,10 +124,11 @@ void applyHeaterState() {
 
 // The control cycle runs every second and WARN logs are written to flash,
 // so log why the heater is blocked only when the reason changes.
-enum HeaterBlockReason {
-  BLOCK_NONE, BLOCK_SENSOR, BLOCK_RANGE, BLOCK_MIN_TEMP, BLOCK_MAX_TEMP, BLOCK_RUNTIME, BLOCK_MIN_OFF
-};
-static HeaterBlockReason lastBlockReason = BLOCK_NONE;
+static volatile HeaterBlockReason lastBlockReason = BLOCK_NONE;  // Also read by the LCD task
+
+HeaterBlockReason getHeaterBlockReason() {
+  return lastBlockReason;
+}
 
 static bool isNewBlockReason(HeaterBlockReason reason) {
   bool changed = (reason != lastBlockReason);
@@ -173,6 +174,11 @@ bool shouldHeaterBeOn() {
 
   // 4. Within operating hours
   if (!isWithinOperatingHours()) {
+    if (!isClockSet()) {
+      if (isNewBlockReason(BLOCK_NO_CLOCK)) LOG_WARN("Heater OFF: Clock not set (no WiFi), can't check operating hours");
+    } else {
+      if (isNewBlockReason(BLOCK_QUIET_HOURS)) LOG_INFO("Heater OFF: Outside operating hours");
+    }
     return false;
   }
 
@@ -216,7 +222,11 @@ bool shouldHeaterBeOn() {
   bool heaterIsOn = (stateMgr.getHeaterStatus() == HEATER_ON);
   float turnOnBelow = heaterIsOn ? targetTemp : targetTemp - HEATER_HYSTERESIS;
   if (inletTemp >= turnOnBelow) {
-    lastBlockReason = BLOCK_NONE;
+#ifndef NO_HARDWARE
+    if (isNewBlockReason(BLOCK_AT_TEMP)) LOG_INFOF("Heater OFF: Water at temperature (%.1f°F, heats again below %.1f°F)", inletTemp, targetTemp - HEATER_HYSTERESIS);
+#else
+    lastBlockReason = BLOCK_AT_TEMP;
+#endif
     return false;
   }
 
@@ -233,6 +243,53 @@ bool shouldHeaterBeOn() {
 
   // All conditions met - heater should be ON
   return true;
+}
+
+// ============================================
+// DISPLAY TEXT
+// ============================================
+
+void getHeaterDisplayText(char* buffer, size_t size) {
+  StateManager& stateMgr = StateManager::getInstance();
+  HeaterStatus status = stateMgr.getHeaterStatus();
+  const char* text;
+
+  if (stateMgr.isEmergencyShutdown()) {
+    text = "E-STOP";
+  } else if (stateMgr.isOverheatLockout()) {
+    text = "OVERHEAT";
+  } else if (stateMgr.isInFailsafeMode()) {
+    text = "FAILSAFE";
+  } else if (!stateMgr.isHeaterEnabled()) {
+    // Switched off by the user. Status can still be ON until the next control cycle.
+    text = (stateMgr.isInCooldown() || status == HEATER_ON) ? "COOL DOWN" : "OFF";
+  } else if (status == HEATER_ON) {
+    text = "ON";
+  } else {
+    // Enabled but not heating: say why
+    switch (lastBlockReason) {
+      case BLOCK_NO_CLOCK:    text = "NO CLOCK"; break;
+      case BLOCK_QUIET_HOURS: text = "QUIET"; break;
+      case BLOCK_SENSOR:      text = "NO SENSOR"; break;
+      case BLOCK_RANGE:       text = "BAD TEMP"; break;
+      case BLOCK_MIN_TEMP:    text = "TOO COLD"; break;
+      case BLOCK_MAX_TEMP:    text = "TOO HOT"; break;
+      case BLOCK_RUNTIME:     text = "MAX HOURS"; break;
+      case BLOCK_AT_TEMP:     text = "AT TEMP"; break;
+      case BLOCK_MIN_OFF: {
+        unsigned long elapsed = millis() - heaterOffTime;
+        unsigned long left = (elapsed < HEATER_MIN_OFF_TIME) ? (HEATER_MIN_OFF_TIME - elapsed + 999) / 1000 : 0;
+        if (left < 600) {
+          snprintf(buffer, size, "WAIT %lu:%02lu", left / 60, left % 60);
+        } else {
+          snprintf(buffer, size, "WAIT %lum", left / 60);
+        }
+        return;
+      }
+      default:                text = "CHECKING"; break;
+    }
+  }
+  snprintf(buffer, size, "%s", text);
 }
 
 // ============================================

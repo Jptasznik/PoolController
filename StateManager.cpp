@@ -1409,6 +1409,10 @@ float StateManager::getPumpRuntimeHours() {
 // STATUS QUERIES
 // ============================================
 
+bool StateManager::isClockSet() {
+  return time(NULL) > CLOCK_VALID_AFTER;
+}
+
 bool StateManager::isWithinOperatingHours() {
   time_t now;
   struct tm timeinfo;
