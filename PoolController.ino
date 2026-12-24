@@ -474,6 +474,8 @@ void SysProvEvent(arduino_event_t *sys_event) {
       LOG_INFOF("WiFi connected - IP: %s", WiFi.localIP().toString().c_str());
       stateMgr.setWiFiConnected(true);
       clearWiFiRuntimeTracking();  // Clear disconnect tracking on successful connection
+      // Set the clock here too, so connecting after boot doesn't need a restart
+      configTime(GMT_OFFSET_SEC, DAYLIGHT_OFFSET_SEC, NTP_SERVER1, NTP_SERVER2);
       updateLCDDisplay();
       break;
 
@@ -647,10 +649,15 @@ void setup() {
     LOG_INFO("WiFi will auto-connect in background when available");
     LOG_INFO("Local controls (buttons, LCD) are fully functional");
 
-    // Increment failure counter
-    incrementWiFiFailureCount();
-    LOG_INFOF("WiFi failures incremented to: %d", loadWiFiFailureCount());
-    LOG_INFOF("Will reset credentials after %d consecutive boot failures", WIFI_MAX_BOOT_FAILURES);
+    if (StateManager::getInstance().isProvisioningActive()) {
+      // Never set up, so there are no credentials to be wrong
+      LOG_INFO("WiFi not set up yet - provisioning stays available");
+    } else {
+      // Increment failure counter
+      incrementWiFiFailureCount();
+      LOG_INFOF("WiFi failures incremented to: %d", loadWiFiFailureCount());
+      LOG_INFOF("Will reset credentials after %d consecutive boot failures", WIFI_MAX_BOOT_FAILURES);
+    }
   }
 
   updateLCDDisplay();

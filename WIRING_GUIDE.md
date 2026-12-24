@@ -53,12 +53,12 @@ DS18B20 Sensor #2:
                     └────── ESP32 3.3V (Pin 1)
 ```
 
-### Ambient/Outdoor Temperature Sensor (GPIO 33 - Pin 8 - Orange wire)
+### Ambient/Outdoor Temperature Sensor (GPIO 16 - Pin 27 - Orange wire)
 ```
 DS18B20 Sensor #3:
   Red (VCC)    ──────────── ESP32 3.3V (Pin 1)
   Black (GND)  ──────────── ESP32 GND (Pin 14)
-  Yellow (DATA)─────┬────── ESP32 GPIO 33 (Pin 8)
+  Yellow (DATA)─────┬────── ESP32 GPIO 16 (Pin 27)
                     │
                   [4.7kΩ resistor]
                     │
@@ -421,7 +421,7 @@ GPIO 12 (Pin 13)    Result
 │                                                         │
 │  GPIO 27 (Pin 11) ──── DS18B20 #1 DATA (inlet temp)     │
 │  GPIO 32 (Pin 7)  ──── DS18B20 #2 DATA (heater temp)    │
-│  GPIO 33 (Pin 8)  ──── DS18B20 #3 DATA (ambient temp)   │
+│  GPIO 16 (Pin 27) ──── DS18B20 #3 DATA (ambient temp)   │
 │                                                         │
 │  GPIO 26 (Pin 10) ──── Pump Enable Relay IN             │
 │  GPIO 13 (Pin 15) ──── Pump Speed Relay IN              │
@@ -639,7 +639,7 @@ When in doubt, consult a qualified professional.
 - [ ] MCP23008 at address 0x20, A0/A1/A2 = GND
 - [ ] DS18B20 inlet on GPIO 27 with 4.7kΩ pull-up
 - [ ] DS18B20 heater on GPIO 32 with 4.7kΩ pull-up
-- [ ] DS18B20 ambient on GPIO 33 with 4.7kΩ pull-up
+- [ ] DS18B20 ambient on GPIO 16 with 4.7kΩ pull-up
 - [ ] 4 buttons connected from GP4-GP7 to GND
 - [ ] GPIO 26 to pump enable relay
 - [ ] GPIO 13 to pump speed relay

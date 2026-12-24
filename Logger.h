@@ -53,7 +53,9 @@ void setLogColors(bool enabled);
 // ============================================
 
 // Core logging function (use macros below for convenience)
-void log(LogLevel level, const char* module, const char* message);
+// saveToFlash=false: serial and handlers only. Use it for repeating status lines, which
+// would otherwise wear the flash and push real events out of the stored log.
+void log(LogLevel level, const char* module, const char* message, bool saveToFlash = true);
 void logf(LogLevel level, const char* module, const char* format, ...);
 
 // ============================================

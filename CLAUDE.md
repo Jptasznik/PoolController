@@ -274,7 +274,7 @@ The logging framework includes **persistent storage** in ESP32 NVS flash memory:
 - **Dynamic Buffer Size** - Configurable buffer size (12-100 entries) via Blynk
 - **Circular Log Buffer** - Stores recent log entries in flash memory
 - **Remote Control** - Blynk virtual pins for log level and buffer size
-- **Flash Wear Protection** - Only INFO/WARN/ERROR messages stored (DEBUG excluded)
+- **Flash Wear Protection** - Only INFO/WARN/ERROR messages stored (DEBUG excluded). Repeating status lines pass `saveToFlash=false` to `log()`
 
 **NVS Functions:**
 ```cpp
@@ -359,7 +359,7 @@ Here are real examples of log output from the system:
 [1567] [INF] [TASKS] Initializing FreeRTOS Tasks
 [2345] [INF] [TEMP] Initializing temperature sensors...
 [2456] [INF] [CURRENT] ADS1115 initialized successfully
-[5678] [DBG] [TEMP] Inlet: 72.5°F  Heater: 75.2°F  Ambient: 68.1°F
+[5678] [INF] [TEMP] Inlet: 72.5°F  Heater: 75.2°F  Ambient: 68.1°F
 [8901] [INF] [STATE] Target temperature: 78.0°F
 [9012] [INF] [HEATER] Heater status changed: ON (Inlet: 72.5°F, Target: 78.0°F)
 [9023] [WRN] [HEATER] SAFETY: Starting pump (LOW) because heater is ON
@@ -701,7 +701,7 @@ This color coding should be used in all wiring diagrams and physical connections
 Temperature Sensors (1-Wire DS18B20):
 - `TEMP_INLET_PIN` (GPIO 27, Pin 11) - Water inlet temperature
 - `TEMP_HEATER_PIN` (GPIO 32, Pin 7) - Heater outlet temperature
-- `TEMP_AMBIENT_PIN` (GPIO 33, Pin 8) - Ambient/outdoor temperature
+- `TEMP_AMBIENT_PIN` (GPIO 16, Pin 27) - Ambient/outdoor temperature
 
 I2C Bus (shared):
 - `I2C_SDA` (GPIO 21, Pin 33) - **Blue** - Data line
@@ -717,7 +717,7 @@ Control Outputs:
 Temperature Sensors (1-Wire DS18B20):
 - `TEMP_INLET_PIN` (GPIO 7, GPIO 27 on WROOM) - Water inlet temperature
 - `TEMP_HEATER_PIN` (GPIO 5, was GPIO 32) - Heater outlet temperature
-- `TEMP_AMBIENT_PIN` (GPIO 6, was GPIO 33) - Ambient/outdoor temperature
+- `TEMP_AMBIENT_PIN` (GPIO 6, GPIO 16 on WROOM) - Ambient/outdoor temperature
 
 I2C Bus (shared):
 - `I2C_SDA` (GPIO 21, unchanged) - **Blue** - Data line
@@ -820,6 +820,10 @@ This system has **mandatory safety interlocks**. When modifying code:
    - Location: `HeaterControl.cpp`
    - `isWithinOperatingHours()` check
    - Uses NTP-synchronized time
+
+   Whenever the heater is enabled but blocked, `shouldHeaterBeOn()` records a `HeaterBlockReason`,
+   logs it once, and the LCD shows it through `getHeaterDisplayText()`. Any new blocking
+   condition needs its own reason, log line and display text (9 characters at most).
 
 5. **Heater short-cycle protection**
    - Location: `HeaterControl.cpp` - `shouldHeaterBeOn()` / `runControlSystem()`
@@ -1474,7 +1478,6 @@ if (elapsed > SANITY_THRESHOLD) {
 - `isCooldownComplete()` - Uses 1 hour sanity check (`COOLDOWN_SANITY_CHECK`)
 - `updatePumpRuntime()` - Uses 1 hour sanity check (prevents runtime corruption)
 - `getRecentDisconnectCount()` - Uses `MILLIS_OVERFLOW_THRESHOLD` to detect invalid timestamps
-- `isProvisioningHung()` - Uses `MILLIS_OVERFLOW_THRESHOLD` to detect overflow
 
 **3. Overflow Detection Constant**
 
@@ -1615,14 +1618,13 @@ void resetWiFiFailureCount();      // Set to 0 and save
 
 #### Runtime Failure Detection
 
-**Problem:** WiFi may fail after successful boot (provisioning hangs, excessive disconnects).
+**Problem:** WiFi may fail after successful boot (bad credentials, excessive disconnects).
 
 **Solution:** Monitor WiFi health at runtime and auto-recover if issues detected.
 
 **Configuration** (Config.h):
 ```cpp
 #define WIFI_CRED_VALIDATION_TIMEOUT 60000    // 1 minute - credential validation timeout
-#define WIFI_PROVISIONING_TIMEOUT 300000      // 5 minutes max for provisioning
 #define WIFI_DISCONNECT_WINDOW 600000         // 10 minutes time window
 #define WIFI_MAX_DISCONNECTS 10               // Max disconnects in time window
 #define WIFI_RUNTIME_CHECK_INTERVAL 10000     // Check every 10 seconds
@@ -1630,20 +1632,17 @@ void resetWiFiFailureCount();      // Set to 0 and save
 
 **Failure Scenarios Detected:**
 
-1. **Provisioning Hang** - Provisioning started but no connection after 5 minutes
-2. **Credential Validation Timeout** - Credentials received but not validated within 1 minute
-3. **Excessive Disconnects** - More than 10 disconnects within 10 minutes
+1. **Credential Validation Timeout** - Credentials received but not validated within 1 minute
+2. **Excessive Disconnects** - More than 10 disconnects within 10 minutes
+
+Waiting to be provisioned is **not** a failure: it never times out, reboots, or counts
+toward `WIFI_MAX_BOOT_FAILURES`. The controller keeps running offline.
 
 **Implementation** (PoolController.ino main loop):
 ```cpp
 // Check every 10 seconds
 if (now - lastWiFiRuntimeCheck >= WIFI_RUNTIME_CHECK_INTERVAL) {
   lastWiFiRuntimeCheck = now;
-
-  // Check for provisioning hang
-  if (isProvisioningHung()) {
-    handleWiFiRuntimeFailure("Provisioning timeout - no response for 5 minutes");
-  }
 
   // Check for credential validation timeout
   if (state.credentialsReceived) {
@@ -1665,7 +1664,6 @@ if (now - lastWiFiRuntimeCheck >= WIFI_RUNTIME_CHECK_INTERVAL) {
 ```cpp
 void recordWiFiDisconnect();           // Called on WiFi disconnect event
 int getRecentDisconnectCount();        // Count disconnects in time window
-bool isProvisioningHung();             // Check if provisioning timed out
 void clearWiFiRuntimeTracking();       // Clear tracking on successful connection
 ```
 
@@ -1770,7 +1768,7 @@ Used for operating hours enforcement in HeaterControl.cpp.
 The WiFi management system provides:
 - ✅ **Easy provisioning** via BLE and mobile app
 - ✅ **Automatic recovery** from boot failures (5 consecutive failures → reset credentials)
-- ✅ **Runtime monitoring** (provisioning hangs, excessive disconnects)
+- ✅ **Runtime monitoring** (bad credentials, excessive disconnects)
 - ✅ **Persistent credentials** stored in ESP32 flash
 - ✅ **Graceful offline mode** - local controls always work
 - ✅ **Millis() overflow handling** in disconnect tracking

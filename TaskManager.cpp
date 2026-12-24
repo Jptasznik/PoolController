@@ -175,6 +175,12 @@ void buttonScanTask(void* parameter) {
 // CONTROL SYSTEM TASK
 // ============================================
 
+void requestControlCycle() {
+  if (controlTaskHandle != NULL) {
+    xTaskNotifyGive(controlTaskHandle);
+  }
+}
+
 void controlSystemTask(void* parameter) {
   LOG_INFO("Control system task started");
 
@@ -190,9 +196,6 @@ void controlSystemTask(void* parameter) {
   LOG_WARN("DISABLE_WATCHDOG: Control system task watchdog disabled");
 #endif
 
-  TickType_t xLastWakeTime = xTaskGetTickCount();
-  const TickType_t xFrequency = pdMS_TO_TICKS(CONTROL_CYCLE_INTERVAL);
-
   for (;;) {
     // Reset watchdog
 #ifndef DISABLE_WATCHDOG
@@ -206,8 +209,10 @@ void controlSystemTask(void* parameter) {
     StateManager& stateMgr = StateManager::getInstance();
     HeaterStatus heaterBefore = stateMgr.getHeaterStatus();
     PumpState pumpBefore = stateMgr.getPumpState();
+    HeaterBlockReason reasonBefore = getHeaterBlockReason();
     runControlSystem();
-    if (stateMgr.getHeaterStatus() != heaterBefore || stateMgr.getPumpState() != pumpBefore) {
+    if (stateMgr.getHeaterStatus() != heaterBefore || stateMgr.getPumpState() != pumpBefore ||
+        getHeaterBlockReason() != reasonBefore) {
       requestLCDRefresh();
     }
 
@@ -264,8 +269,8 @@ void controlSystemTask(void* parameter) {
       lastHeapMonitor = now;
     }
 
-    // Wait for next cycle
-    vTaskDelayUntil(&xLastWakeTime, xFrequency);
+    // Wait for the next cycle, or less if requestControlCycle() is called
+    ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(CONTROL_CYCLE_INTERVAL));
   }
 }
 

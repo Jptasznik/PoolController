@@ -273,6 +273,7 @@ public:
 
   // Status queries
   bool isWithinOperatingHours();
+  bool isClockSet();  // False until NTP has set the time since power-up
   bool canPumpTurnOff();
   const char* getPumpStateString();
   const char* getHeaterStatusString();
@@ -280,7 +281,6 @@ public:
   // WiFi runtime failure tracking
   void recordWiFiDisconnect();
   int getRecentDisconnectCount();
-  bool isProvisioningHung();
   void clearWiFiRuntimeTracking();
 
 private:
@@ -322,13 +322,13 @@ inline bool isCooldownComplete() { return StateManager::getInstance().isCooldown
 inline void updatePumpRuntime() { StateManager::getInstance().updatePumpRuntime(); }
 inline void resetDailyRuntime() { StateManager::getInstance().resetDailyRuntime(); }
 inline float getPumpRuntimeHours() { return StateManager::getInstance().getPumpRuntimeHours(); }
+inline bool isClockSet() { return StateManager::getInstance().isClockSet(); }
 inline bool isWithinOperatingHours() { return StateManager::getInstance().isWithinOperatingHours(); }
 inline bool canPumpTurnOff() { return StateManager::getInstance().canPumpTurnOff(); }
 inline const char* getPumpStateString() { return StateManager::getInstance().getPumpStateString(); }
 inline const char* getHeaterStatusString() { return StateManager::getInstance().getHeaterStatusString(); }
 inline void recordWiFiDisconnect() { StateManager::getInstance().recordWiFiDisconnect(); }
 inline int getRecentDisconnectCount() { return StateManager::getInstance().getRecentDisconnectCount(); }
-inline bool isProvisioningHung() { return StateManager::getInstance().isProvisioningHung(); }
 inline void clearWiFiRuntimeTracking() { StateManager::getInstance().clearWiFiRuntimeTracking(); }
 
 #endif // STATE_MANAGER_H

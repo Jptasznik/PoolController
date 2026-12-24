@@ -1409,6 +1409,10 @@ float StateManager::getPumpRuntimeHours() {
 // STATUS QUERIES
 // ============================================
 
+bool StateManager::isClockSet() {
+  return time(NULL) > CLOCK_VALID_AFTER;
+}
+
 bool StateManager::isWithinOperatingHours() {
   time_t now;
   struct tm timeinfo;
@@ -1552,38 +1556,6 @@ int StateManager::getRecentDisconnectCount() {
   }
 
   return recentCount;
-}
-
-bool StateManager::isProvisioningHung() {
-  bool provisioningActive;
-  unsigned long provisioningStartTime;
-
-  {
-    if (!lock()) {
-      LOG_ERROR("Failed to acquire state lock in isProvisioningHung");
-      return false;  // Safe fallback
-    }
-
-    provisioningActive = state.provisioningActive;
-    if (!provisioningActive) {
-      unlock();
-      return false;
-    }
-
-    provisioningStartTime = state.provisioningStartTime;
-    unlock();
-  }
-
-  unsigned long now = millis();
-  unsigned long elapsed = now - provisioningStartTime;
-
-  // Handle millis() overflow
-  if (elapsed > MILLIS_OVERFLOW_THRESHOLD) {
-    // Overflow detected, reset tracking
-    return false;
-  }
-
-  return elapsed >= WIFI_PROVISIONING_TIMEOUT;
 }
 
 void StateManager::clearWiFiRuntimeTracking() {

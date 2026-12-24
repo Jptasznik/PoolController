@@ -115,7 +115,7 @@ void setLogColors(bool enabled) {
 // CORE LOGGING FUNCTIONS
 // ============================================
 
-void log(LogLevel level, const char* module, const char* message) {
+void log(LogLevel level, const char* module, const char* message, bool saveToFlash) {
   // Filter by log level
   if (level < currentLogLevel) {
     return;
@@ -164,7 +164,7 @@ void log(LogLevel level, const char* module, const char* message) {
   }
 
   // Write to NVS circular buffer (INFO level and above only, to save flash wear)
-  if (level >= LOG_INFO) {
+  if (saveToFlash && level >= LOG_INFO) {
     // Format entry for NVS: "[timestamp] [LEVEL] [MODULE] message"
     char nvsEntry[LOG_ENTRY_MAX_SIZE];
     snprintf(nvsEntry, LOG_ENTRY_MAX_SIZE, "[%lu] [%s] [%s] %s",

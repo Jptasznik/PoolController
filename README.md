@@ -66,7 +66,7 @@ PoolController/
 Temperature Sensors:
 - GPIO 27 (Pin 11): Inlet temperature (DS18B20)
 - GPIO 32 (Pin 7):  Heater outlet temperature (DS18B20)
-- GPIO 33 (Pin 8):  Ambient/outdoor temperature (DS18B20)
+- GPIO 16 (Pin 27): Ambient/outdoor temperature (DS18B20)
 
 I2C Bus (shared) - **Use Blue wire for SDA, Yellow wire for SCL:**
 - GPIO 21 (Pin 33): SDA / **Blue** (LCD + MCP23008 + ADS1115)
@@ -254,15 +254,30 @@ Configure these in your Blynk template:
 
 ```
 Line 1: Inlet: 78.5F   Tgt:80F
-Line 2: Heater:79.2F
+Line 2: Heater: 79.2F Air 72
 Line 3: Pump: LOW
-Line 4: Heater: ON      CLOUD
+Line 4: Heat:ON        CLOUD
 ```
 
 Status indicators:
 - Pump: OFF / LOW / HIGH / COOLDOWN
-- Heater: OFF / ENABLED / ON
+- Heat: ON, OFF, or why it is not heating (table below)
 - Connection: WiFi / CLOUD (Blynk)
+
+| Line 4 shows | Meaning |
+|---|---|
+| `ON` | Heating |
+| `OFF` | Switched off |
+| `COOL DOWN` | Switched off, pump still running to cool the heater |
+| `QUIET` | Enabled, but outside operating hours |
+| `NO CLOCK` | Enabled, but no WiFi yet to set the time, so hours can't be checked |
+| `AT TEMP` | Enabled, water is at the target (heats again more than 1°F below it) |
+| `WAIT 4:32` | Enabled, minimum off time left before restarting |
+| `NO SENSOR` | Enabled, but the inlet sensor isn't reading |
+| `BAD TEMP` | Enabled, but the inlet reading is outside the safe range |
+| `TOO COLD` / `TOO HOT` | Enabled, but water is outside the min/max heater temperature settings |
+| `MAX HOURS` | Enabled, but the daily runtime limit is reached |
+| `FAILSAFE` / `OVERHEAT` / `E-STOP` | Locked out for safety, see the log |
 
 ## Supporting ESP32-S3 Boards
 
@@ -309,7 +324,7 @@ ESP32 Dev Module** (WROOM) or **ESP32S3 Dev Module** (S3) to match.
 | `I2C_SCL` | GPIO 22 | **GPIO 14** | GPIO 22 doesn't exist on ESP32-S3 |
 | `PUMP_ENABLE_PIN` | GPIO 26 | **GPIO 4** | Reserved for Octal PSRAM/flash on S3 |
 | `TEMP_HEATER_PIN` | GPIO 32 | **GPIO 5** | Reserved for Octal PSRAM/flash on S3 |
-| `TEMP_AMBIENT_PIN` | GPIO 33 | **GPIO 6** | Reserved for Octal PSRAM/flash on S3 |
+| `TEMP_AMBIENT_PIN` | GPIO 16 | **GPIO 6** | Next to the other sensor pins on S3 |
 | `TEMP_INLET_PIN` | GPIO 27 | **GPIO 7** | Reserved for Octal PSRAM/flash on S3 |
 | `I2C_SDA` | GPIO 21 | GPIO 21 (unchanged) | Valid and free on both boards |
 | `PUMP_SPEED_PIN` | GPIO 13 | GPIO 13 (unchanged) | Valid and free on both boards |
@@ -441,7 +456,7 @@ Set baud rate to **115200** to view structured logging output:
 [1234] [INF] [MAIN] ESP32 Pool Controller
 [1456] [INF] [SETTINGS] Loading settings from flash...
 [2345] [INF] [TEMP] Initializing temperature sensors...
-[5678] [DBG] [TEMP] Inlet: 72.5°F  Heater: 75.2°F
+[5678] [INF] [TEMP] Inlet: 72.5°F  Heater: 75.2°F  Ambient: 68.1°F
 [8901] [INF] [STATE] Target temperature: 78.0°F
 [9012] [WRN] [HEATER] SAFETY: Starting pump (LOW) because heater is ON
 ```

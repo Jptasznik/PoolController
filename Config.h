@@ -80,7 +80,7 @@
 // Inlet must NOT go on GPIO 34-39: those are input-only, and 1-Wire has to drive the line.
 #define TEMP_INLET_PIN 27      // Gray wire
 #define TEMP_HEATER_PIN 32     // Purple wire
-#define TEMP_AMBIENT_PIN 33    // Orange wire - 3rd sensor, ambient/outdoor
+#define TEMP_AMBIENT_PIN 16    // Orange wire - 3rd sensor, ambient/outdoor
 
 // I2C Bus (shared by LCD and MCP23008)
 #define I2C_SDA 21
@@ -94,10 +94,10 @@
 #elif TARGET_BOARD == BOARD_ESP32S3_N16R8
 
 // Temperature Sensors (1-Wire)
-// WROOM pins 32/33 are reserved for Octal PSRAM/flash on this module
+// GPIO 26-37 (includes WROOM pins 27 and 32) are reserved for Octal PSRAM/flash on this module
 #define TEMP_INLET_PIN 7        // 27 on WROOM
 #define TEMP_HEATER_PIN 5       // was 32
-#define TEMP_AMBIENT_PIN 6      // was 33 - 3rd sensor - ambient/outdoor temperature
+#define TEMP_AMBIENT_PIN 6      // 16 on WROOM - 3rd sensor - ambient/outdoor temperature
 
 // I2C Bus (shared by LCD and MCP23008)
 #define I2C_SDA 21               // unchanged - valid & free on ESP32-S3
@@ -240,7 +240,6 @@
 #define WIFI_CRED_VALIDATION_TIMEOUT 60000  // 60 seconds (1 minute) - timeout for credential validation
 
 // WiFi Runtime Failure Detection
-#define WIFI_PROVISIONING_TIMEOUT 300000      // 5 minutes - max time for provisioning
 #define WIFI_DISCONNECT_WINDOW 600000         // 10 minutes - time window for disconnect tracking
 #define WIFI_MAX_DISCONNECTS 10               // Max disconnects in time window before reset
 #define WIFI_RUNTIME_CHECK_INTERVAL 10000     // 10 seconds - how often to check runtime failures
@@ -251,6 +250,7 @@
 // ============================================
 #define NTP_SERVER1 "pool.ntp.org"
 #define NTP_SERVER2 "time.nist.gov"
+#define CLOCK_VALID_AFTER 1704067200  // 2024-01-01 UTC. Earlier means NTP has not set the clock
 #define GMT_OFFSET_SEC -18000      // EST: -5 hours
 #define DAYLIGHT_OFFSET_SEC 3600   // DST: +1 hour
 
