@@ -32,9 +32,9 @@ void initTemperatureSensors() {
   ambientSensor.begin();
 
 #ifndef NO_HARDWARE
-  LOG_INFOF("Inlet sensor devices: %d", inletSensor.getDeviceCount());
-  LOG_INFOF("Heater sensor devices: %d", heaterSensor.getDeviceCount());
-  LOG_INFOF("Ambient sensor devices: %d", ambientSensor.getDeviceCount());
+  LOG_INFOF("Inlet sensor devices on GPIO %d: %d", TEMP_INLET_PIN, inletSensor.getDeviceCount());
+  LOG_INFOF("Heater sensor devices on GPIO %d: %d", TEMP_HEATER_PIN, heaterSensor.getDeviceCount());
+  LOG_INFOF("Ambient sensor devices on GPIO %d: %d", TEMP_AMBIENT_PIN, ambientSensor.getDeviceCount());
 #endif
 
   // Set resolution to 12-bit (0.0625°C precision)
@@ -108,8 +108,27 @@ static void updateSensorFailsafe(bool inletValid, bool heaterValid) {
 // TEMPERATURE READING
 // ============================================
 
+#if ENABLE_TEMPERATURE_SENSORS
+// The library only searches a pin inside begin(). A pin with no sensor at boot would
+// otherwise read as disconnected until the next restart, even after one is connected.
+static void rescanIfMissing(DallasTemperature& sensor, const char* name, int pin) {
+  if (sensor.getDeviceCount() > 0) {
+    return;
+  }
+  sensor.begin();
+  if (sensor.getDeviceCount() > 0) {
+    sensor.setResolution(12);
+    LOG_INFOF("%s sensor found on GPIO %d", name, pin);
+  }
+}
+#endif
+
 void readTemperatures() {
 #if ENABLE_TEMPERATURE_SENSORS
+  rescanIfMissing(inletSensor, "Inlet", TEMP_INLET_PIN);
+  rescanIfMissing(heaterSensor, "Heater", TEMP_HEATER_PIN);
+  rescanIfMissing(ambientSensor, "Ambient", TEMP_AMBIENT_PIN);
+
   // Request temperatures from all sensors (no mutex needed - hardware access)
   inletSensor.requestTemperatures();
   heaterSensor.requestTemperatures();
