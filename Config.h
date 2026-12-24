@@ -146,7 +146,7 @@
 #define BLYNK_UPDATE_INTERVAL 2000    // 2 seconds
 #define SINRIC_TEMP_UPDATE_INTERVAL 30000  // 30 seconds
 #define CONTROL_CYCLE_INTERVAL 1000   // 1 second - relays are only driven here, so this is the button-to-relay delay
-#define BUTTON_SCAN_INTERVAL 50       // 50ms
+#define BUTTON_SCAN_INTERVAL 20       // 20ms - must be well under BUTTON_DEBOUNCE_TIME or quick taps are missed
 #define BUTTON_DEBOUNCE_TIME 50       // 50ms
 #define BUTTON_HOLD_CHECK_INTERVAL 100  // 100ms
 

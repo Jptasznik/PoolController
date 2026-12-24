@@ -14,7 +14,7 @@
 // - TemperatureSensorTask: Read DS18B20 sensors (5s interval)
 // - CurrentMonitorTask: Read ADS1115 current sensor (2s interval)
 // - LCDUpdateTask: Update LCD display (1s interval)
-// - ButtonScanTask: Scan MCP23008 buttons (50ms interval)
+// - ButtonScanTask: Scan MCP23008 buttons (20ms interval)
 // - ControlSystemTask: Run heater/pump logic (60s interval)
 // - WiFiNetworkTask: Network sync, SinricPro, OTA, WiFi monitoring (100ms interval)
 // - Main loop: Blynk.run() for incoming commands (10ms interval)
@@ -54,7 +54,7 @@
 #define TEMPERATURE_WDT_TIMEOUT 15000  // 15s (3x 5s interval)
 #define CURRENT_WDT_TIMEOUT 6000       // 6s (3x 2s interval)
 #define LCD_WDT_TIMEOUT 3000           // 3s (3x 1s interval)
-#define BUTTON_WDT_TIMEOUT 500         // 500ms (10x 50ms interval)
+#define BUTTON_WDT_TIMEOUT 500         // 500ms (25x 20ms interval)
 #define CONTROL_WDT_TIMEOUT 180000     // 180s (control cycle is 1s) - USED AS GLOBAL TIMEOUT
 
 // ============================================
@@ -63,6 +63,10 @@
 
 // Initialize and start all FreeRTOS tasks
 void initTasks();
+
+// Redraw the LCD now instead of at the next LCD_UPDATE_INTERVAL.
+// Safe from any task; does nothing if the LCD task isn't running.
+void requestLCDRefresh();
 
 // ============================================
 // TASK FUNCTIONS (called by FreeRTOS)

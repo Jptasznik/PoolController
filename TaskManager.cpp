@@ -100,6 +100,12 @@ void currentMonitorTask(void* parameter) {
 // LCD UPDATE TASK
 // ============================================
 
+void requestLCDRefresh() {
+  if (lcdTaskHandle != NULL) {
+    xTaskNotifyGive(lcdTaskHandle);
+  }
+}
+
 void lcdUpdateTask(void* parameter) {
   LOG_INFO("LCD update task started");
 
@@ -115,9 +121,6 @@ void lcdUpdateTask(void* parameter) {
   LOG_WARN("DISABLE_WATCHDOG: LCD update task watchdog disabled");
 #endif
 
-  TickType_t xLastWakeTime = xTaskGetTickCount();
-  const TickType_t xFrequency = pdMS_TO_TICKS(LCD_UPDATE_INTERVAL);
-
   for (;;) {
     // Reset watchdog
 #ifndef DISABLE_WATCHDOG
@@ -127,8 +130,8 @@ void lcdUpdateTask(void* parameter) {
     // Update LCD display
     updateLCDDisplay();
 
-    // Wait for next cycle
-    vTaskDelayUntil(&xLastWakeTime, xFrequency);
+    // Wait for the next cycle, or less if requestLCDRefresh() is called
+    ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(LCD_UPDATE_INTERVAL));
   }
 }
 
@@ -199,8 +202,14 @@ void controlSystemTask(void* parameter) {
     // Update pump runtime
     updatePumpRuntime();
 
-    // Run heater control logic
+    // Run heater control logic, and show any change right away
+    StateManager& stateMgr = StateManager::getInstance();
+    HeaterStatus heaterBefore = stateMgr.getHeaterStatus();
+    PumpState pumpBefore = stateMgr.getPumpState();
     runControlSystem();
+    if (stateMgr.getHeaterStatus() != heaterBefore || stateMgr.getPumpState() != pumpBefore) {
+      requestLCDRefresh();
+    }
 
     // Reset watchdog after control logic (multiple state locks and operations)
 #ifndef DISABLE_WATCHDOG
@@ -208,7 +217,6 @@ void controlSystemTask(void* parameter) {
 #endif
 
     // Check for pump failure (pump should be running but no current detected)
-    StateManager& stateMgr = StateManager::getInstance();
     bool pumpFailure = isPumpFailureDetected();
     bool currentPumpFailureAlert = stateMgr.isPumpFailureAlert();
 

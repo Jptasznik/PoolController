@@ -30,7 +30,7 @@ This is a complete, production-ready pool automation system with professional fe
 1. **TemperatureSensorTask** - Reads DS18B20 sensors every 5s
 2. **CurrentMonitorTask** - Reads ADS1115 current sensor every 2s
 3. **LCDUpdateTask** - Updates display every 1s
-4. **ButtonScanTask** - Scans MCP23008 buttons every 50ms (highest priority)
+4. **ButtonScanTask** - Scans MCP23008 buttons every 20ms (highest priority)
 5. **ControlSystemTask** - Runs heater/pump logic every 1s
 6. **Main Loop** - Handles network services (Blynk, Sinric, WiFi)
 
