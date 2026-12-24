@@ -20,6 +20,7 @@ Adafruit_MCP23X08 mcp;
 struct ButtonState {
   bool pressed;
   bool lastState;
+  bool holdHandled;  // Hold action already done for this press
   unsigned long pressStartTime;
   unsigned long lastDebounceTime;
 };
@@ -60,6 +61,7 @@ void initButtons() {
   for (int i = 0; i < MCP23008_PIN_COUNT; i++) {
     mcp.pinMode(i, INPUT_PULLUP);
     buttons[i].pressed = false;
+    buttons[i].holdHandled = false;
     buttons[i].lastState = true;  // Pull-up means HIGH when not pressed
     buttons[i].pressStartTime = 0;
     buttons[i].lastDebounceTime = 0;
@@ -106,6 +108,7 @@ void scanButtons() {
       if (currentState && !buttons[i].pressed) {
         // Button just pressed - record press start time
         buttons[i].pressed = true;
+        buttons[i].holdHandled = false;
         buttons[i].pressStartTime = now;
         LOG_DEBUGF("GP%d pressed", i);  // Once per press; DEBUG is not written to flash
 
@@ -148,6 +151,16 @@ void scanButtons() {
   if (now - lastHoldCheck >= BUTTON_HOLD_CHECK_INTERVAL) {
     lastHoldCheck = now;
     
+    // Quiet hours override (heater button). Acts while still held, so the LCD shows it.
+    ButtonState& heaterButton = buttons[BUTTON_HEATER];
+    if (heaterButton.pressed && !heaterButton.holdHandled &&
+        now - heaterButton.pressStartTime >= QUIET_OVERRIDE_HOLD_TIME) {
+      heaterButton.holdHandled = true;
+      handleHeaterHold();
+      requestControlCycle();
+      requestLCDRefresh();
+    }
+
     // Emergency shutdown (pump button)
     if (buttons[BUTTON_PUMP].pressed) {
       unsigned long holdTime = now - buttons[BUTTON_PUMP].pressStartTime;
@@ -193,6 +206,14 @@ void handleHeaterButton() {
   if (stateMgr.isEmergencyShutdown()) {
     clearEmergencyShutdown();
   }
+}
+
+void handleHeaterHold() {
+  LOG_INFO("Button: Heater hold");
+  if (!StateManager::getInstance().isHeaterEnabled()) {
+    setHeaterEnabledState(true);  // Refused during shutdown, failsafe or overheat lockout
+  }
+  startQuietOverride();
 }
 
 void handlePumpButton() {

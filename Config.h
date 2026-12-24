@@ -132,7 +132,7 @@
 // Matches the wiring on the board (4 buttons on GP4-GP7; GP1-GP3 unused).
 #define BUTTON_TEMP_UP 4       // GP4 - Red wire
 #define BUTTON_TEMP_DOWN 5     // GP5 - Blue wire
-#define BUTTON_HEATER 6        // GP6 - White wire
+#define BUTTON_HEATER 6        // GP6 - White wire (hold 3s = override quiet hours)
 #define BUTTON_PUMP 7          // GP7 - Black wire (hold 10s = emergency shutdown)
 #define BUTTON_RESET 0         // GP0 - no button fitted; hold GP0 to GND 5s for factory reset
 #define MCP23008_PIN_COUNT 8   // GP0-GP7, all scanned
@@ -152,6 +152,7 @@
 
 #define EMERGENCY_SHUTDOWN_HOLD_TIME 10000  // 10 seconds
 #define FACTORY_RESET_HOLD_TIME 5000        // 5 seconds
+#define QUIET_OVERRIDE_HOLD_TIME 3000       // 3 seconds - must be above BUTTON_SHORT_PRESS_TIME
 #define COOLDOWN_DURATION 900000            // 15 minutes
 #define COOLDOWN_SANITY_CHECK 3600000       // 1 hour - max cooldown before overflow check
 #define BUTTON_SHORT_PRESS_TIME 1000        // 1 second - max duration for short press

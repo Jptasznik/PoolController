@@ -820,6 +820,9 @@ This system has **mandatory safety interlocks**. When modifying code:
    - Location: `HeaterControl.cpp`
    - `isWithinOperatingHours()` check
    - Uses NTP-synchronized time
+   - Holding the heater button (`QUIET_OVERRIDE_HOLD_TIME`) overrides this check only, through
+     `startQuietOverride()`. Refused while the heater is locked out. `updateQuietOverride()` ends it
+     when the heater is switched off or operating hours begin; it is never saved to flash
 
    Whenever the heater is enabled but blocked, `shouldHeaterBeOn()` records a `HeaterBlockReason`,
    logs it once, and the LCD shows it through `getHeaterDisplayText()`. Any new blocking
@@ -1904,6 +1907,9 @@ Baud: 115200
 
 #### Factory Reset
 Hold MCP23008 GP0 (BUTTON_RESET, no button fitted) to GND for 5 seconds
+
+#### Override Quiet Hours
+Hold Button 1 (BUTTON_HEATER on GP6) for 3 seconds
 
 #### Emergency Shutdown
 Hold Button 2 (BUTTON_PUMP on GP7) for 10 seconds

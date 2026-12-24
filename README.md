@@ -160,6 +160,7 @@ char auth[] = "YOUR_ACTUAL_BLYNK_TOKEN_HERE";
 ## Button Functions
 
 **Button 1 (GP6, White):** Toggle heater enable/disable  
+- **Hold 3 seconds:** Turn the heater on and override quiet hours (see Operating hours below)  
 **Button 2 (GP7, Black):** Cycle pump (OFF → LOW → HIGH → OFF)  
 - **Hold 10 seconds:** Emergency shutdown (both off)  
 **Button 3 (GP5, Blue):** Decrease target temperature (-1°F)  
@@ -193,6 +194,9 @@ char auth[] = "YOUR_ACTUAL_BLYNK_TOKEN_HERE";
 5. **Operating hours enforcement**
    - Heater only runs within configured time window
    - Default: 6 AM - 10 PM
+   - Hold the heater button 3 seconds to override, including when there is no WiFi to set the clock
+   - The override ends when the heater is switched off, when operating hours next begin, or on a restart
+   - It skips only the hours check; every other safety limit still applies
 
 6. **Temperature limits**
    - Target range: 60-104°F
@@ -267,6 +271,7 @@ Status indicators:
 | Line 4 shows | Meaning |
 |---|---|
 | `ON` | Heating |
+| `ON (OVR)` | Heating, with quiet hours overridden |
 | `OFF` | Switched off |
 | `COOL DOWN` | Switched off, pump still running to cool the heater |
 | `QUIET` | Enabled, but outside operating hours |
