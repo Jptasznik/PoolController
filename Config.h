@@ -171,6 +171,10 @@
 #define INVALID_TEMP_HIGH 104.0
 #define MAX_HEATER_TEMP 110.0  // °F - emergency overheat cutoff
 
+// Sensor failsafe (counted in TEMP_READ_INTERVAL steps, 5s each)
+#define SENSOR_FAILURE_READS 3    // Bad inlet readings before failsafe (~15s; heater cuts off on the first)
+#define SENSOR_RECOVERY_READS 6   // Good readings in a row before failsafe clears (~30s)
+
 // ============================================
 // CURRENT SENSOR CONFIGURATION (SCT-013-000, 100A/50mA + ADS1115)
 // ============================================

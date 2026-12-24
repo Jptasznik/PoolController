@@ -811,6 +811,10 @@ This system has **mandatory safety interlocks**. When modifying code:
    - Location: `TemperatureSensors.cpp`
    - Heater disabled if sensor reading invalid
    - Valid range: 32-104°F
+   - Heater cuts off on the first bad inlet reading; failsafe (pump forced LOW, heater
+     disabled) starts after `SENSOR_FAILURE_READS` bad readings
+   - Sensor failsafe clears after `SENSOR_RECOVERY_READS` good readings in a row; the
+     heater stays disabled until re-enabled by the user. Overheat failsafe never auto-clears
 
 4. **Operating hours enforcement**
    - Location: `HeaterControl.cpp`

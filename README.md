@@ -180,7 +180,9 @@ char auth[] = "YOUR_ACTUAL_BLYNK_TOKEN_HERE";
    - Ends when 15 minutes elapsed OR temperatures equalize (within 2°F)
 
 3. **Temperature sensor validation**
-   - Heater disabled if sensor disconnected
+   - Heater cuts off on the first bad inlet reading
+   - After 3 bad readings (~15s) failsafe starts: pump forced to LOW, heater disabled
+   - Failsafe clears after 6 good readings in a row (~30s); re-enable the heater yourself
    - Automatic detection and error reporting
 
 4. **Operating hours enforcement**
