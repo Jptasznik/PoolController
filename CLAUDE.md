@@ -821,6 +821,11 @@ This system has **mandatory safety interlocks**. When modifying code:
    - `isWithinOperatingHours()` check
    - Uses NTP-synchronized time
 
+5. **Heater short-cycle protection**
+   - Location: `HeaterControl.cpp` - `shouldHeaterBeOn()` / `runControlSystem()`
+   - `HEATER_HYSTERESIS` (1°F below target to restart) and `HEATER_MIN_OFF_TIME` (5 min)
+   - Only ever delays turning ON; every OFF path stays immediate
+
 #### DO NOT Modify These Without Understanding Safety Implications:
 - `canPumpTurnOff()` in StateManager.cpp
 - `startCooldown()` / `endCooldown()` in StateManager.cpp

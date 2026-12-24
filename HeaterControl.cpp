@@ -28,6 +28,11 @@ void initHeaterControl() {
 // CONTROL SYSTEM LOGIC
 // ============================================
 
+// Short-cycle protection: set when the heater turns off, for any reason.
+// Not kept across reboots.
+static bool restartDelayActive = false;
+static unsigned long heaterOffTime = 0;
+
 void runControlSystem() {
   // CRITICAL SAFETY: Check for overheat condition FIRST
   checkEmergencyOverheat();
@@ -55,6 +60,15 @@ void runControlSystem() {
 
   // Update heater status
   stateMgr.setHeaterStatus(newStatus);
+
+  // Start the restart delay when the heater goes off. Tracked separately from
+  // previousStatus, which failsafe and emergency shutdown reset on their own.
+  static bool heaterWasOn = false;
+  if (heaterWasOn && newStatus != HEATER_ON) {
+    restartDelayActive = true;
+    heaterOffTime = millis();
+  }
+  heaterWasOn = (newStatus == HEATER_ON);
 
   // CRITICAL SAFETY: Ensure pump runs when heater is on
   if (newStatus == HEATER_ON && currentPumpState == PUMP_OFF) {
@@ -111,7 +125,7 @@ void applyHeaterState() {
 // The control cycle runs every second and WARN logs are written to flash,
 // so log why the heater is blocked only when the reason changes.
 enum HeaterBlockReason {
-  BLOCK_NONE, BLOCK_SENSOR, BLOCK_RANGE, BLOCK_MIN_TEMP, BLOCK_MAX_TEMP, BLOCK_RUNTIME
+  BLOCK_NONE, BLOCK_SENSOR, BLOCK_RANGE, BLOCK_MIN_TEMP, BLOCK_MAX_TEMP, BLOCK_RUNTIME, BLOCK_MIN_OFF
 };
 static HeaterBlockReason lastBlockReason = BLOCK_NONE;
 
@@ -196,12 +210,26 @@ bool shouldHeaterBeOn() {
     return false;
   }
 
-  lastBlockReason = BLOCK_NONE;
-
   // 10. Inlet temperature < Target temperature
-  if (inletTemp >= targetTemp) {
-    return false;  // Target reached or exceeded
+  // Once on, heat all the way to target. Once off, wait for the water to cool
+  // by HEATER_HYSTERESIS so sensor noise at the target can't toggle the relay.
+  bool heaterIsOn = (stateMgr.getHeaterStatus() == HEATER_ON);
+  float turnOnBelow = heaterIsOn ? targetTemp : targetTemp - HEATER_HYSTERESIS;
+  if (inletTemp >= turnOnBelow) {
+    lastBlockReason = BLOCK_NONE;
+    return false;
   }
+
+  // 11. Minimum off time since the heater last ran (only delays turning on)
+  if (!heaterIsOn && restartDelayActive) {
+    if (millis() - heaterOffTime < HEATER_MIN_OFF_TIME) {
+      if (isNewBlockReason(BLOCK_MIN_OFF)) LOG_INFO("Heater waiting: minimum off time before restart");
+      return false;
+    }
+    restartDelayActive = false;
+  }
+
+  lastBlockReason = BLOCK_NONE;
 
   // All conditions met - heater should be ON
   return true;

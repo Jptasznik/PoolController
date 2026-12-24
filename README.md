@@ -185,21 +185,26 @@ char auth[] = "YOUR_ACTUAL_BLYNK_TOKEN_HERE";
    - Failsafe clears after 6 good readings in a row (~30s); re-enable the heater yourself
    - Automatic detection and error reporting
 
-4. **Operating hours enforcement**
+4. **Heater short-cycle protection**
+   - Heats to the target, then waits until the water is 1°F below it before restarting
+   - Stays off at least 5 minutes between runs, including after you toggle it by hand
+   - Never delays turning the heater OFF
+
+5. **Operating hours enforcement**
    - Heater only runs within configured time window
    - Default: 6 AM - 10 PM
 
-5. **Temperature limits**
+6. **Temperature limits**
    - Target range: 60-104°F
    - Automatic bounds checking
 
-6. **Pump current monitoring** (SCT-013 100A/50mA + ADS1115)
+7. **Pump current monitoring** (SCT-013 100A/50mA + ADS1115)
    - Real-time monitoring of pump current draw
    - Automatic detection of pump failure (should be running but no current)
    - Overcurrent detection and alerting
    - Current readings displayed on LCD and Blynk dashboard
 
-7. **Optional hardware relay interlock** (see `RELAY_INTERLOCK_LOGIC.md`)
+8. **Optional hardware relay interlock** (see `RELAY_INTERLOCK_LOGIC.md`)
    - Add SN74LS08N and SN74LS04N logic gates for physical mutual exclusion
    - Ensures only one pump relay can be active at a time
    - Hardware-enforced safety independent of software

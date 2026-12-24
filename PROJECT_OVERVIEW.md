@@ -318,7 +318,7 @@ Safety:
 
 **Accuracy:**
 - Temperature reading: ±0.5°C (±0.9°F)
-- Temperature control: ±1°F hysteresis
+- Temperature control: heats to target, restarts 1°F below it, 5 minutes minimum off time
 - Time keeping: NTP synchronized (±1s)
 
 **Reliability:**
