@@ -144,9 +144,9 @@ bool shouldHeaterBeOn() {
   }
 
   // 4. Within operating hours
-  if (!isWithinOperatingHours()) {
-    return false;
-  }
+  // if (!isWithinOperatingHours()) {
+  //   return false;
+  // }
 
   // 5. Valid temperature reading
   if (!inletTempValid) {

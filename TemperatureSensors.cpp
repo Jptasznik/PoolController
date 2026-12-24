@@ -32,9 +32,13 @@ void initTemperatureSensors() {
   ambientSensor.begin();
 
 #ifndef NO_HARDWARE
+  LOG_INFO("===============================================================");
+  LOG_INFO("===============================================================");
   LOG_INFOF("Inlet sensor devices: %d", inletSensor.getDeviceCount());
   LOG_INFOF("Heater sensor devices: %d", heaterSensor.getDeviceCount());
   LOG_INFOF("Ambient sensor devices: %d", ambientSensor.getDeviceCount());
+  LOG_INFO("===============================================================");
+  LOG_INFO("===============================================================");
 #endif
 
   // Set resolution to 12-bit (0.0625°C precision)
@@ -102,6 +106,8 @@ void readTemperatures() {
 #ifndef NO_HARDWARE
     if (!ambientValid) {
       LOG_WARNF("Ambient temp out of range: %.1f", ambientTemp);
+    } else {
+      LOG_INFOF("Ambient temp: %.1f", ambientTemp);
     }
   } else {
     LOG_WARN("Ambient sensor disconnected");

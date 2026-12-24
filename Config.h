@@ -12,15 +12,15 @@
 //#define BOARD_ESP32_WROOM      1   // Original ESP32-WROOM-32 38-pin dev board
 #define BOARD_ESP32S3_N16R8    2   // ESP32-S3 N16R8 (16MB flash, 8MB Octal PSRAM)
 
-// #define TARGET_BOARD BOARD_ESP32_WROOM
-#define TARGET_BOARD BOARD_ESP32S3_N16R8
+#define TARGET_BOARD BOARD_ESP32_WROOM
+// #define TARGET_BOARD BOARD_ESP32S3_N16R8
 
 // ============================================
 // FIRMWARE VERSION (MUST BE FIRST - REQUIRED BY SINRICPRO)
 // ============================================
 // Format: "major.minor.patch" (semantic versioning)
 // Increment this when creating new firmware for OTA updates
-#define FIRMWARE_VERSION "1.0.0"
+#define FIRMWARE_VERSION "1.0.2"
 
 
 // ============================================
@@ -51,7 +51,7 @@
 // Comment out any component to disable it for independent testing
 // Allows testing each hardware component separately
 // All components enabled by default - comment out to disable specific hardware
-#define ENABLE_TEMPERATURE_SENSORS 0    // DS18B20 temperature sensors
+#define ENABLE_TEMPERATURE_SENSORS 1    // DS18B20 temperature sensors
 #define ENABLE_CURRENT_MONITOR 0        // ADS1115 current sensor
 #define ENABLE_LCD 1                    // I2C LCD display
 #define ENABLE_BUTTONS 1                // MCP23008 button interface
@@ -77,9 +77,9 @@
 #if TARGET_BOARD == BOARD_ESP32_WROOM
 
 // Temperature Sensors (1-Wire)
-#define TEMP_INLET_PIN 35
-#define TEMP_HEATER_PIN 32
-#define TEMP_AMBIENT_PIN 33    // 3rd sensor - ambient/outdoor temperature
+#define TEMP_INLET_PIN 27  // Gray
+#define TEMP_HEATER_PIN 32 // Purple
+#define TEMP_AMBIENT_PIN 33    // Orange 3rd sensor - ambient/outdoor temperature
 
 // I2C Bus (shared by LCD and MCP23008)
 #define I2C_SDA 21
@@ -131,11 +131,11 @@
 // TEMP DIAGNOSTIC SWAP: Heater/Pump <-> TempUp/TempDown remapped to isolate
 // whether GP0/GP1 not responding is a wiring/pin fault or a switch fault.
 // Revert to the original GP0/1/2/3 mapping once diagnosis is complete.
-#define BUTTON_HEATER 2        // GP2 (was GP0)
-#define BUTTON_PUMP 3          // GP3 (was GP1)
-#define BUTTON_TEMP_UP 0       // GP0 (was GP2)
-#define BUTTON_TEMP_DOWN 1     // GP1 (was GP3)
-#define BUTTON_RESET 4         // GP4
+#define BUTTON_HEATER 6        // GP6
+#define BUTTON_PUMP 7          // GP7
+#define BUTTON_TEMP_UP 4       // GP4
+#define BUTTON_TEMP_DOWN 5     // GP5
+#define BUTTON_RESET 0         // GP0
 
 // ============================================
 // TIMING CONSTANTS (milliseconds)
@@ -145,7 +145,7 @@
 #define LCD_UPDATE_INTERVAL 1000      // 1 second
 #define BLYNK_UPDATE_INTERVAL 2000    // 2 seconds
 #define SINRIC_TEMP_UPDATE_INTERVAL 30000  // 30 seconds
-#define CONTROL_CYCLE_INTERVAL 60000  // 60 seconds
+#define CONTROL_CYCLE_INTERVAL 1000  // 60 seconds
 #define BUTTON_SCAN_INTERVAL 50       // 50ms
 #define BUTTON_DEBOUNCE_TIME 50       // 50ms
 #define BUTTON_HOLD_CHECK_INTERVAL 100  // 100ms
@@ -172,14 +172,13 @@
 #define MAX_HEATER_TEMP 110.0  // °F - emergency overheat cutoff
 
 // ============================================
-// CURRENT SENSOR CONFIGURATION (SCT-013-000, 100A/50mA + ADS1115)
+// CURRENT SENSOR CONFIGURATION (SCT-013-030 + ADS1115)
 // ============================================
 #define CURRENT_SENSOR_CHANNEL 0           // ADS1115 channel (A0)
 #define CURRENT_SENSOR_BIAS_VOLTAGE 1.65   // Bias voltage (half of 3.3V)
-#define CURRENT_SENSOR_BURDEN_RESISTOR 82.0  // Burden resistor in ohms (clips at ~28A RMS; see WIRING_GUIDE.md)
-#define CURRENT_SENSOR_CT_RATIO 2000.0     // CT ratio for 100A/50mA (2000:1)
+#define CURRENT_SENSOR_BURDEN_RESISTOR 62.0  // Burden resistor in ohms
+#define CURRENT_SENSOR_CT_RATIO 1000.0     // SCT-013-030 CT ratio (1000:1)
 #define CURRENT_SENSOR_MAX_CURRENT 30.0    // Maximum measurable current (A)
-#define CURRENT_RMS_SAMPLES 100            // ADC reads per RMS reading (~1.3ms each at 860 SPS = ~8 AC cycles)
 
 // Current thresholds
 #define CURRENT_THRESHOLD_PUMP_RUNNING 0.5  // Minimum current to consider pump running (A)

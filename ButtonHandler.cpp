@@ -23,7 +23,7 @@ struct ButtonState {
   unsigned long lastDebounceTime;
 };
 
-ButtonState buttons[5];  // 5 buttons on GP0-GP4
+ButtonState buttons[8];  // 8 buttons on GP0-GP7
 
 // Timing variables
 unsigned long lastButtonScan = 0;
@@ -55,9 +55,8 @@ void initButtons() {
   }
 
   LOG_INFO("MCP23008 found at address 0x20");
-
   // Configure all button pins as inputs with pull-ups
-  for (int i = 0; i <= 4; i++) {
+  for (int i = 0; i < 8; i++) {
     mcp.pinMode(i, INPUT_PULLUP);
     buttons[i].pressed = false;
     buttons[i].lastState = true;  // Pull-up means HIGH when not pressed
@@ -96,9 +95,11 @@ void scanButtons() {
   }  // Release I2C lock
 
   // Check each button
-  for (int i = 0; i <= 4; i++) {
+  for (int i = 0; i <8 ; i++) {
     bool currentState = !(gpio & (1 << i));  // Invert because pull-up (LOW = pressed)
-
+    if (currentState){
+      LOG_INFOF("Button: %d pressed", i);
+    }
     // Debouncing
     if (currentState != buttons[i].lastState) {
       buttons[i].lastDebounceTime = now;
