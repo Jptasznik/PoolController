@@ -4,7 +4,7 @@
 
 | Button | Function | Special Action |
 |--------|----------|----------------|
-| **1** (GP6, White) | Toggle heater ON/OFF | - |
+| **1** (GP6, White) | Toggle heater ON/OFF | Hold 3s = Heater ON, override quiet hours |
 | **2** (GP7, Black) | Cycle pump: OFF → LOW → HIGH → OFF | Hold 10s = Emergency Shutdown |
 | **3** (GP5, Blue) | Decrease target temp (-1°F) | - |
 | **4** (GP4, Red) | Increase target temp (+1°F) | - |
@@ -25,6 +25,7 @@ Line 4: Heat:ON        CLOUD
 | Line 4 shows | Meaning |
 |---|---|
 | `ON` | Heating |
+| `ON (OVR)` | Heating, with quiet hours overridden |
 | `OFF` | Switched off |
 | `COOL DOWN` | Switched off, pump still running to cool the heater |
 | `QUIET` | Enabled, but outside operating hours |
@@ -83,6 +84,7 @@ Line 4: Heat:ON        CLOUD
 
 ✓ **Operating hours enforcement**
 - Heater only runs within set hours (default 6 AM - 10 PM)
+- Hold heater button 3s to override; ends when switched off, when hours begin, or on restart
 
 ✓ **Temperature limits**
 - Target range: 60-104°F

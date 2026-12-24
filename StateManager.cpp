@@ -82,6 +82,8 @@ void StateManager::init() {
   state.overcurrentAlert = false;
 
   state.heaterEnabled = false;
+  state.quietOverride = false;
+  state.quietOverrideUsed = false;
   state.heaterStatus = HEATER_OFF;
   state.pumpState = PUMP_OFF;
 
@@ -836,6 +838,7 @@ void StateManager::setHeaterEnabledState(bool enabled) {
     }
 
     state.heaterEnabled = enabled;
+    if (!enabled) state.quietOverride = false;
     unlock();
   }
 
@@ -1440,6 +1443,58 @@ bool StateManager::isWithinOperatingHours() {
     // Wrap case: 10 PM to 6 AM (overnight)
     return (currentHour >= heaterStartHour || currentHour < heaterEndHour);
   }
+}
+
+bool StateManager::startQuietOverride() {
+  if (!lock()) {
+    LOG_ERROR("Failed to acquire state lock in startQuietOverride");
+    return false;
+  }
+
+  // Emergency shutdown, failsafe and overheat lockout all keep the heater disabled
+  bool started = state.heaterEnabled;
+  if (started) {
+    state.quietOverride = true;
+    state.quietOverrideUsed = false;
+  }
+  unlock();
+
+  if (started) {
+    LOG_WARN("Quiet hours override ON until heater is switched off or operating hours begin");
+  } else {
+    LOG_WARN("Quiet hours override refused: heater is locked out");
+  }
+  return started;
+}
+
+bool StateManager::isQuietOverride() {
+  if (!lock()) return false;
+  bool active = state.quietOverride;
+  unlock();
+  return active;
+}
+
+bool StateManager::updateQuietOverride() {
+  // Without a set clock the hours mean nothing, so never end the override because of them
+  bool normalHours = isClockSet() && isWithinOperatingHours();
+  bool ended = false;
+
+  if (!lock()) return false;
+  if (state.quietOverride) {
+    if (!state.heaterEnabled) {
+      ended = true;
+    } else if (!normalHours) {
+      state.quietOverrideUsed = true;
+    } else if (state.quietOverrideUsed) {
+      ended = true;  // The quiet period it was meant for is over
+    }
+    if (ended) state.quietOverride = false;
+  }
+  bool active = state.quietOverride;
+  unlock();
+
+  if (ended) LOG_INFO("Quiet hours override ended");
+  return active;
 }
 
 bool StateManager::canPumpTurnOff() {

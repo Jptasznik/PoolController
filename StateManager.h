@@ -45,6 +45,8 @@ struct SystemState {
 
   // Control states
   bool heaterEnabled;
+  bool quietOverride;      // Heater may run outside operating hours (not saved to flash)
+  bool quietOverrideUsed;  // A quiet period has been reached since the override was set
   HeaterStatus heaterStatus;
   PumpState pumpState;
 
@@ -273,6 +275,14 @@ public:
 
   // Status queries
   bool isWithinOperatingHours();
+
+  // Lets the heater run outside operating hours, or before the clock is set. Skips only
+  // that check. Refused unless the heater is enabled.
+  bool startQuietOverride();
+  bool isQuietOverride();
+  // Call once per control cycle. Ends the override when the heater is switched off or
+  // operating hours begin. Returns true while it is active.
+  bool updateQuietOverride();
   bool isClockSet();  // False until NTP has set the time since power-up
   bool canPumpTurnOff();
   const char* getPumpStateString();
@@ -322,6 +332,7 @@ inline bool isCooldownComplete() { return StateManager::getInstance().isCooldown
 inline void updatePumpRuntime() { StateManager::getInstance().updatePumpRuntime(); }
 inline void resetDailyRuntime() { StateManager::getInstance().resetDailyRuntime(); }
 inline float getPumpRuntimeHours() { return StateManager::getInstance().getPumpRuntimeHours(); }
+inline bool startQuietOverride() { return StateManager::getInstance().startQuietOverride(); }
 inline bool isClockSet() { return StateManager::getInstance().isClockSet(); }
 inline bool isWithinOperatingHours() { return StateManager::getInstance().isWithinOperatingHours(); }
 inline bool canPumpTurnOff() { return StateManager::getInstance().canPumpTurnOff(); }

@@ -149,6 +149,7 @@ bool shouldHeaterBeOn() {
   float minHeaterTemp = stateMgr.getMinHeaterTemp();
   float maxHeaterTemp = stateMgr.getMaxHeaterTemp();
   float targetTemp = stateMgr.getTargetTemp();
+  bool quietOverride = stateMgr.updateQuietOverride();  // Before any return, so switching off ends it
 
   // Heater turns ON when ALL conditions met:
   // 1. Heater enabled by user
@@ -172,8 +173,8 @@ bool shouldHeaterBeOn() {
     return false;
   }
 
-  // 4. Within operating hours
-  if (!isWithinOperatingHours()) {
+  // 4. Within operating hours, unless overridden by holding the heater button
+  if (!quietOverride && !isWithinOperatingHours()) {
     if (!isClockSet()) {
       if (isNewBlockReason(BLOCK_NO_CLOCK)) LOG_WARN("Heater OFF: Clock not set (no WiFi), can't check operating hours");
     } else {
@@ -264,7 +265,7 @@ void getHeaterDisplayText(char* buffer, size_t size) {
     // Switched off by the user. Status can still be ON until the next control cycle.
     text = (stateMgr.isInCooldown() || status == HEATER_ON) ? "COOL DOWN" : "OFF";
   } else if (status == HEATER_ON) {
-    text = "ON";
+    text = stateMgr.isQuietOverride() ? "ON (OVR)" : "ON";
   } else {
     // Enabled but not heating: say why
     switch (lastBlockReason) {
